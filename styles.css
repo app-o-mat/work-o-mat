@@ -1,0 +1,49 @@
+:root {
+  --background: #1c232e;
+  --digits: #c8d0db;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--background);
+  color: var(--digits);
+  overflow: hidden;
+  overscroll-behavior: none;
+  /* Stray touches must never zoom, select or pop a callout. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* The background fills edge to edge (viewport-fit=cover); content stays inside the safe areas. */
+#tool {
+  position: fixed;
+  inset: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  display: grid;
+  place-items: center;
+}
+
+/*
+  Minutes Left: digit height about 60% of the shorter side.
+  SF Mono's digits are about 0.7em tall and 0.6em wide, so 86vmin gives 60vmin digits.
+  In portrait the width caps it, so that "99" (1.2em) still fits in about 90% of the width.
+*/
+.minutes-left {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: min(86vmin, 75vw);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
