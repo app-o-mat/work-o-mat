@@ -5,7 +5,7 @@ An offline home-screen web app for iOS devices (iPhone and iPad, mainly iPad), m
 - **Zero dependencies**: write everything in plain HTML, CSS and JavaScript (ES modules) and deploy the folder as-is. Test with Node's built-ins (`node --test` with `node:assert`), and write scripts using only Node's built-in modules. If something seems to need a library, ask the owner first. The reasons are in `docs/adr/0001-no-dependencies.md`.
 - **Vocabulary**: use the terms in `GLOSSARY.md` (Tool, Controls, Countdown, Minutes Left…) in code, comments and conversation.
 - **Decisions**: before changing the architecture, read `docs/adr/`.
-- **Offline cache**: when you change any file the app serves, bump `VERSION` in `sw.js` (and add any new file to its list), or installed copies keep running the old code. Only `localhost`, `127.0.0.1`, `[::1]` and `*.localhost` skip the cache; testing anywhere else (a LAN address, a tunnel, a deploy) needs the bump.
+- **Offline cache**: when you change any file the app serves, bump `VERSION` in `sw.js` (and add any new file to its list), or installed copies keep running the old code. Only `localhost`, `127.0.0.1`, `[::1]` and `*.localhost` skip the cache; testing anywhere else (a LAN address, a tunnel, a deploy) needs the bump. Why: `docs/adr/0002-offline-cache-with-manual-version.md`.
 
 ## Agent skills
 
