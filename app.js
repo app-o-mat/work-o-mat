@@ -4,6 +4,7 @@
 import { timer } from './tools/timer.js';
 import { mountTimerView } from './tools/timer-view.js';
 import { mountControls } from './controls.js';
+import { createWakeLock } from './wake-lock.js';
 
 const tools = [{ tool: timer, mountView: mountTimerView }];
 
@@ -43,11 +44,13 @@ const drawControls = mountControls({
 // Restored after sleep, closing or an update, caught up with the time that passed.
 let state = current.tool.restore(load(stateKey(current.tool)), Date.now());
 let lastSaved = JSON.stringify(current.tool.saveable(state));
+const keepAwake = createWakeLock();
 
 function render() {
   const view = current.tool.view(state);
   renderTool(view);
   drawControls(view.controls);
+  keepAwake(view.keepAwake);
 }
 
 function apply(input) {

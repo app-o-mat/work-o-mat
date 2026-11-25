@@ -96,6 +96,7 @@ export const timer = {
       finished: isFinished(state) && !isDragging(state),
       paused: state.pausedLeft !== null && !isDragging(state),
       controls: { shown: state.controlsShown, buttons: buttonsFor(state) },
+      keepAwake: isRunning(state),
     };
   },
 };

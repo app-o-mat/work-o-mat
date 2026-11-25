@@ -372,3 +372,16 @@ test('what is saved changes only when the Timer does, not as time passes or a fi
   assert.deepEqual(timer.saveable(dragging), timer.saveable(counting));
   assert.notDeepEqual(timer.saveable(play(running(), press('pause', MINUTE))), timer.saveable(counting));
 });
+
+// --- Keeping the screen awake ---
+
+const keepAwake = (state) => timer.view(state).keepAwake;
+
+test('the screen is kept awake only while a Countdown is running', () => {
+  assert.equal(keepAwake(timer.initialState()), false, 'idle');
+  assert.equal(keepAwake(play(running())), true, 'running');
+  assert.equal(keepAwake(play(running(), drag({ fromY: 600, toY: 500, at: MINUTE, hold: true }))), true, 'Dragging a running Countdown');
+  assert.equal(keepAwake(play(running(), press('pause', MINUTE))), false, 'Paused');
+  assert.equal(keepAwake(play(running(), press('pause', MINUTE), press('resume', 2 * MINUTE))), true, 'resumed');
+  assert.equal(keepAwake(play(running(), tick(ENDS_AT))), false, 'Finished');
+});
