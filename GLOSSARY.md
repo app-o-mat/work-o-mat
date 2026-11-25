@@ -1,0 +1,46 @@
+# Work-o-mat
+
+A personal, offline iPad app made of a small set of full-screen Tools. It starts with a minimalist Timer.
+
+## App
+
+**Tool**:
+One full-screen thing work-o-mat does. You are always in exactly one Tool.
+_Avoid_: mode, screen, app, page
+
+**Controls**:
+The layer that a Tap shows or hides on top of the current Tool. It's hidden by default.
+_Avoid_: menu, toolbar, overlay
+
+**Tool Picker**:
+The part of the Controls that switches between Tools. It's absent while only one Tool exists.
+_Avoid_: nav, menu, switcher
+
+**Tap**:
+A touch that barely moves (under about 10 px) before it lifts. Anything that moves further is a Drag.
+
+**Drag**:
+A touch that moves vertically far enough not to be a Tap.
+_Avoid_: swipe, scroll
+
+## Timer
+
+**Timer**:
+The Tool that counts down a number of minutes you set by Dragging. It's a single countdown, with no work/break cycles and no rounds.
+_Avoid_: pomodoro
+
+**Minutes Left**:
+The whole number the Timer shows, which is the time remaining rounded up to the next minute. Seconds are never shown.
+_Avoid_: time, duration, counter
+
+**Countdown**:
+The Timer when it's running towards zero. Letting go of a Drag above zero starts or restarts it, and Dragging during it changes the Minutes Left.
+_Avoid_: session, pomodoro, run
+
+**Paused**:
+The state when a Countdown is stopped partway through. The Minutes Left stay frozen until it's resumed.
+_Avoid_: stopped, held
+
+**Finished**:
+The state when a Countdown has reached zero. The 0 pulses slowly until a Tap clears it.
+_Avoid_: done, expired, alarm
