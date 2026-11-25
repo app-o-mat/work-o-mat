@@ -8,7 +8,7 @@ const MINUTE = 60_000;
 
 // Plays inputs in order from a fresh Timer and returns the resulting state.
 function play(...inputs) {
-  return inputs.flat().reduce((state, input) => timer.step(state, input), timer.initialState());
+  return inputs.flat(Infinity).reduce((state, input) => timer.step(state, input), timer.initialState());
 }
 
 // A finger going down at y=fromY, moving to y=toY, and (unless `hold`) lifting there.
@@ -125,4 +125,79 @@ test('letting go counts where the finger lifted, even past the last move', () =>
     { type: 'touchEnd', x: 400, y: 600 - tenMinutes, at: 80 },
   ];
   assert.equal(minutesLeft(play(flick)), 10);
+});
+
+const ENDS_AT = 25 * MINUTE + 120; // a 25-minute Countdown let go at t=120 ends here
+const finished = (state) => timer.view(state).finished;
+
+test('a Countdown that reaches 0 is Finished', () => {
+  const running = drag({ toY: TWENTY_FIVE });
+  assert.equal(finished(play(running)), false);
+  assert.equal(finished(play(running, tick(ENDS_AT - 1))), false);
+  assert.equal(finished(play(running, tick(ENDS_AT))), true);
+  assert.equal(minutesLeft(play(running, tick(ENDS_AT + 5 * MINUTE))), 0);
+  assert.equal(finished(play(running, tick(ENDS_AT + 5 * MINUTE))), true, 'stays Finished');
+  assert.equal(finished(timer.initialState()), false, 'a new Timer is not Finished');
+});
+
+test('a Tap while Finished clears it back to a quiet 0', () => {
+  const finishedTimer = [drag({ toY: TWENTY_FIVE }), tick(ENDS_AT)];
+  const tap = drag({ fromY: 600, toY: 603, at: ENDS_AT + MINUTE });
+  const cleared = play(finishedTimer, tap);
+  assert.equal(finished(cleared), false);
+  assert.equal(minutesLeft(cleared), 0);
+  assert.equal(finished(play(finishedTimer, tap, tick(ENDS_AT + 10 * MINUTE))), false, 'stays cleared');
+});
+
+test('a Drag while Finished that ends back at 0 also clears it', () => {
+  const finishedTimer = [drag({ toY: TWENTY_FIVE }), tick(ENDS_AT)];
+  const upAndBack = [
+    { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: ENDS_AT + MINUTE },
+    { type: 'touchMove', x: 400, y: 500, at: ENDS_AT + MINUTE + 50 },
+    { type: 'touchEnd', x: 400, y: 600, at: ENDS_AT + MINUTE + 100 },
+  ];
+  assert.equal(finished(play(finishedTimer, upAndBack)), false);
+});
+
+test('a Drag while Finished sets a new number and starts a new Countdown', () => {
+  const finishedTimer = [drag({ toY: TWENTY_FIVE }), tick(ENDS_AT)];
+  const tenMinutes = 0.4 * IPAD * (10 / 25);
+  const at = ENDS_AT + MINUTE;
+  const dragging = play(finishedTimer, drag({ fromY: 600, toY: 600 - tenMinutes, at, hold: true }));
+  assert.equal(minutesLeft(dragging), 10);
+  assert.equal(finished(dragging), false, 'no pulse while dragging');
+
+  const restarted = play(finishedTimer, drag({ fromY: 600, toY: 600 - tenMinutes, at }));
+  assert.equal(finished(restarted), false);
+  assert.equal(minutesLeft(timer.step(restarted, tick(at + 120 + 5 * MINUTE))), 5);
+});
+
+// A finger held still on the screen from `from` until it lifts at `to`.
+const heldTap = (from, to) => [
+  { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: from },
+  tick(Math.round((from + to) / 2)),
+  { type: 'touchEnd', x: 400, y: 601, at: to },
+];
+
+test('a finger held still while the Countdown reaches 0 sees the pulsing 0', () => {
+  const running = drag({ toY: TWENTY_FIVE });
+  const holding = play(running, heldTap(ENDS_AT - 30_000, ENDS_AT + 10_000).slice(0, 2), tick(ENDS_AT + 5_000));
+  assert.equal(minutesLeft(holding), 0);
+  assert.equal(finished(holding), true);
+});
+
+test('a Tap that began before the Countdown reached 0 does not clear Finished', () => {
+  const running = drag({ toY: TWENTY_FIVE });
+  assert.equal(finished(play(running, heldTap(ENDS_AT - 500, ENDS_AT + 200))), true);
+});
+
+test('a Drag back to the same number while the Countdown runs out leaves it Finished', () => {
+  const running = drag({ toY: TWENTY_FIVE });
+  const start = ENDS_AT - 20_000; // shows 1
+  const upAndBack = [
+    { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: start },
+    { type: 'touchMove', x: 400, y: 570, at: start + 100 },
+    { type: 'touchEnd', x: 400, y: 600, at: ENDS_AT + 10_000 },
+  ];
+  assert.equal(finished(play(running, upAndBack)), true);
 });

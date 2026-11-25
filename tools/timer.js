@@ -17,10 +17,18 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 // State:
 //   now     time of the latest input
-//   endsAt  end time of the running Countdown, or null when there isn't one
-//   touch   the finger currently down (a Tap until it moves far enough to be a Drag), or null
+//   endsAt  when the Countdown reaches 0, or null when the Timer is idle. It stays set
+//           after that time passes (the Timer is Finished) until a Tap or Drag clears it.
+//   touch   the finger currently down (a Tap until it moves far enough to be a Drag), or null.
+//           It remembers whether the Timer was running or Finished when the finger went down.
+
+// Finished: the Countdown has reached 0 and nobody has cleared it yet.
+const isFinished = (state) => state.endsAt !== null && state.now >= state.endsAt;
+const isRunning = (state) => state.endsAt !== null && !isFinished(state);
+const isDragging = (state) => state.touch?.isDrag ?? false;
+
 function minutesLeft(state) {
-  if (state.touch) return state.touch.minutes;
+  if (isDragging(state)) return state.touch.minutes;
   if (state.endsAt === null) return 0;
   return Math.max(0, Math.ceil((state.endsAt - state.now) / MINUTE));
 }
@@ -53,6 +61,8 @@ export const timer = {
           fromMinutes: minutes,
           minutes,
           isDrag: false,
+          wasRunning: isRunning(state),
+          wasFinished: isFinished(state),
         };
         return { ...state, touch };
       }
@@ -61,10 +71,11 @@ export const timer = {
         return { ...state, touch: follow(state.touch, input) };
       case 'touchEnd': {
         if (!state.touch) return state;
-        const { isDrag, minutes, fromMinutes } = follow(state.touch, input);
-        const unchanged = !isDrag || (minutes === fromMinutes && state.endsAt !== null);
-        if (unchanged) return { ...state, touch: null };
-        return { ...state, touch: null, endsAt: minutes > 0 ? input.at + minutes * MINUTE : null };
+        const { isDrag, minutes, fromMinutes, wasRunning, wasFinished } = follow(state.touch, input);
+        const released = { ...state, touch: null };
+        if (!isDrag) return wasFinished ? { ...released, endsAt: null } : released; // a Tap clears Finished
+        if (wasRunning && minutes === fromMinutes) return released;
+        return { ...released, endsAt: minutes > 0 ? input.at + minutes * MINUTE : null };
       }
       case 'touchCancel':
         return { ...state, touch: null };
@@ -74,6 +85,6 @@ export const timer = {
   },
 
   view(state) {
-    return { minutesLeft: minutesLeft(state) };
+    return { minutesLeft: minutesLeft(state), finished: isFinished(state) && !isDragging(state) };
   },
 };

@@ -2,7 +2,7 @@
 // Bump VERSION on every deploy. The new version installs in the background and waits;
 // the shell tells it to take over when the app is launched or brought back to the front.
 
-const VERSION = 1;
+const VERSION = 2;
 // Cache Storage is shared across the origin, so the name includes this copy's scope.
 const PREFIX = `work-o-mat ${self.registration.scope} `;
 const CACHE = `${PREFIX}v${VERSION}`;
