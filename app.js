@@ -56,9 +56,14 @@ registerServiceWorker();
 
 // iOS suspends home-screen apps rather than closing them, so a downloaded update could
 // wait for days. Apply it when the app is launched or brought back to the front.
+// On a development host (localhost) there's no offline cache, so the page runs the latest files.
 async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   try {
+    if (isDevelopmentHost(location.hostname)) {
+      await removeServiceWorker();
+      return;
+    }
     const registration = await navigator.serviceWorker.register('sw.js');
     const takeOverIfWaiting = () => registration.waiting?.postMessage('take-over');
     takeOverIfWaiting();
@@ -77,4 +82,16 @@ async function registerServiceWorker() {
   } catch (error) {
     console.error('Service worker registration failed', error);
   }
+}
+
+async function removeServiceWorker() {
+  const registrations = await navigator.serviceWorker.getRegistrations();
+  await Promise.all(registrations.map((registration) => registration.unregister()));
+  const keys = await caches.keys();
+  await Promise.all(keys.filter((key) => key.startsWith('work-o-mat')).map((key) => caches.delete(key)));
+}
+
+// Same rule as in sw.js.
+function isDevelopmentHost(host) {
+  return ['localhost', '127.0.0.1', '[::1]'].includes(host) || host.endsWith('.localhost');
 }
