@@ -7,10 +7,50 @@ import { mountTimerView } from './tools/timer-view.js';
 const tools = [{ tool: timer, mountView: mountTimerView }];
 
 const current = tools[0];
-const render = current.mountView(document.getElementById('tool'));
-const state = current.tool.initialState();
+const root = document.getElementById('tool');
+const render = current.mountView(root);
+let state = current.tool.initialState();
+
+function apply(input) {
+  state = current.tool.step(state, input);
+  render(current.tool.view(state));
+}
 
 render(current.tool.view(state));
+
+// Touches become timestamped inputs. Only the first finger counts.
+let activePointer = null;
+root.addEventListener('pointerdown', (event) => {
+  if (activePointer !== null) return;
+  activePointer = event.pointerId;
+  root.setPointerCapture(event.pointerId);
+  const shorterSide = Math.min(window.innerWidth, window.innerHeight);
+  apply({ type: 'touchStart', x: event.clientX, y: event.clientY, shorterSide, at: Date.now() });
+});
+root.addEventListener('pointermove', (event) => {
+  if (event.pointerId !== activePointer) return;
+  apply({ type: 'touchMove', x: event.clientX, y: event.clientY, at: Date.now() });
+});
+root.addEventListener('pointerup', (event) => {
+  if (event.pointerId !== activePointer) return;
+  activePointer = null;
+  apply({ type: 'touchEnd', x: event.clientX, y: event.clientY, at: Date.now() });
+});
+// The system took the touch (an edge swipe, a notification) or it went missing: drop it.
+function cancelTouch() {
+  if (activePointer === null) return;
+  activePointer = null;
+  apply({ type: 'touchCancel', at: Date.now() });
+}
+root.addEventListener('pointercancel', (event) => event.pointerId === activePointer && cancelTouch());
+root.addEventListener('lostpointercapture', (event) => event.pointerId === activePointer && cancelTouch());
+
+const tick = () => apply({ type: 'tick', at: Date.now() });
+setInterval(tick, 1000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') tick();
+  else cancelTouch();
+});
 
 registerServiceWorker();
 
