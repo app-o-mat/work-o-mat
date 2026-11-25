@@ -2,6 +2,8 @@
 // Every Tool exposes the same interface:
 //   initialState()      -> plain, serialisable state
 //   step(state, input)  -> next state (input carries its own timestamp)
+//   saveable(state)     -> the part of the state worth keeping (plain data; changes only when the Timer does)
+//   restore(saved, now) -> state from what saveable() returned, caught up to `now`
 //   view(state)         -> what the shell should draw
 
 const MINUTE = 60_000;
@@ -36,6 +38,17 @@ function minutesLeft(state) {
   return Math.max(0, Math.ceil((state.endsAt - state.now) / MINUTE));
 }
 
+// Saved state is trusted only if it's something this Timer could have produced at `now`:
+// at most one of endsAt/pausedLeft, and never more than MAX_MINUTES left.
+function isValidSaved(saved, now) {
+  if (typeof saved !== 'object' || saved === null) return false;
+  const { endsAt, pausedLeft, controlsShown } = saved;
+  const longest = MAX_MINUTES * MINUTE;
+  const validEnd = endsAt === null || (Number.isFinite(endsAt) && endsAt - now <= longest);
+  const validPause = pausedLeft === null || (Number.isFinite(pausedLeft) && pausedLeft > 0 && pausedLeft <= longest);
+  return validEnd && validPause && !(endsAt !== null && pausedLeft !== null) && typeof controlsShown === 'boolean';
+}
+
 // The Controls' buttons for the Timer as it is now.
 function buttonsFor(state) {
   if (isRunning(state)) return ['pause'];
@@ -57,6 +70,17 @@ export const timer = {
 
   initialState() {
     return { now: 0, endsAt: null, pausedLeft: null, touch: null, controlsShown: false };
+  },
+
+  saveable(state) {
+    const { endsAt, pausedLeft, controlsShown } = state;
+    return { endsAt, pausedLeft, controlsShown };
+  },
+
+  restore(saved, now) {
+    if (!isValidSaved(saved, now)) return { ...timer.initialState(), now };
+    const { endsAt, pausedLeft, controlsShown } = saved;
+    return timer.step({ ...timer.initialState(), endsAt, pausedLeft, controlsShown }, { type: 'visible', at: now });
   },
 
   step(previous, input) {

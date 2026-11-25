@@ -7,7 +7,30 @@ import { mountControls } from './controls.js';
 
 const tools = [{ tool: timer, mountView: mountTimerView }];
 
-const current = tools[0];
+// Saved in local storage, which belongs to the installed home-screen app.
+const LAST_TOOL_KEY = 'work-o-mat:last-tool';
+const stateKey = (tool) => `work-o-mat:tool:${tool.id}`;
+
+function load(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null; // unreadable: the Tool starts fresh
+  }
+}
+
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.error('Could not save', key, error);
+  }
+}
+
+// The app reopens in the last Tool used.
+const current = tools.find(({ tool }) => tool.id === load(LAST_TOOL_KEY)) ?? tools[0];
+save(LAST_TOOL_KEY, current.tool.id);
+
 const root = document.getElementById('tool');
 const renderTool = current.mountView(root);
 const drawControls = mountControls({
@@ -17,7 +40,9 @@ const drawControls = mountControls({
   toolCount: tools.length,
   onPress: (button) => apply({ type: 'button', button, at: Date.now() }),
 });
-let state = current.tool.initialState();
+// Restored after sleep, closing or an update, caught up with the time that passed.
+let state = current.tool.restore(load(stateKey(current.tool)), Date.now());
+let lastSaved = JSON.stringify(current.tool.saveable(state));
 
 function render() {
   const view = current.tool.view(state);
@@ -27,6 +52,11 @@ function render() {
 
 function apply(input) {
   state = current.tool.step(state, input);
+  const saveable = JSON.stringify(current.tool.saveable(state));
+  if (saveable !== lastSaved) {
+    lastSaved = saveable;
+    save(stateKey(current.tool), current.tool.saveable(state));
+  }
   render();
 }
 
@@ -62,7 +92,7 @@ root.addEventListener('lostpointercapture', (event) => event.pointerId === activ
 const tick = () => apply({ type: 'tick', at: Date.now() });
 setInterval(tick, 1000);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') tick();
+  if (document.visibilityState === 'visible') apply({ type: 'visible', at: Date.now() });
   else cancelTouch();
 });
 

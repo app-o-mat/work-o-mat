@@ -306,3 +306,69 @@ test('Pause and Resume are ignored while a finger is on the Timer', () => {
   const holding = [running(), { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: 5 * MINUTE }];
   assert.equal(paused(play(holding, press('pause', 5 * MINUTE + 50))), false);
 });
+
+// --- Saving and restoring ---
+
+// What the shell does: save what the Timer says is worth keeping, as JSON, and restore it on launch.
+const saved = (state) => JSON.parse(JSON.stringify(timer.saveable(state)));
+const reopen = (state, at) => timer.restore(saved(state), at);
+
+test('a running Countdown is restored with the right Minutes Left after the app was closed', () => {
+  const closedAt = 5 * MINUTE + 120; // 20 left
+  const reopened = reopen(play(running(), tick(closedAt)), closedAt + 10 * MINUTE);
+  assert.equal(minutesLeft(reopened), 10);
+  assert.equal(finished(reopened), false);
+  assert.equal(minutesLeft(timer.step(reopened, tick(closedAt + 15 * MINUTE))), 5, 'and keeps counting');
+});
+
+test('a Countdown that ended while the app was closed opens as Finished', () => {
+  const reopened = reopen(play(running(), tick(MINUTE)), ENDS_AT + 60 * MINUTE);
+  assert.equal(finished(reopened), true);
+  assert.equal(minutesLeft(reopened), 0);
+  assert.equal(controls(reopened).shown, false);
+});
+
+test('a Paused Timer comes back Paused, dimmed, at the same number', () => {
+  const pausedTimer = play(running(), press('pause', 5 * MINUTE + 30_120)); // 19m30s left, shows 20
+  const reopened = reopen(pausedTimer, 5 * 24 * 60 * MINUTE);
+  assert.equal(paused(reopened), true);
+  assert.equal(minutesLeft(reopened), 20);
+  assert.deepEqual(controls(reopened).buttons, ['resume']);
+});
+
+test('a finger that was down when the app closed is forgotten', () => {
+  const holding = play(running(), { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: MINUTE }, { type: 'touchMove', x: 400, y: 200, at: MINUTE + 50 });
+  const reopened = reopen(holding, 2 * MINUTE + 120);
+  assert.equal(minutesLeft(reopened), 23, 'the half-finished Drag is dropped');
+});
+
+test('missing or unreadable saved state starts a quiet 0', () => {
+  const tooFar = 10 * MINUTE + 100 * MINUTE;
+  for (const junk of [
+    null,
+    undefined,
+    'nonsense',
+    42,
+    {},
+    { endsAt: 'soon' },
+    { endsAt: null, pausedLeft: -3, controlsShown: false },
+    { endsAt: null, pausedLeft: 0, controlsShown: true },
+    { endsAt: tooFar, pausedLeft: null, controlsShown: false },
+    { endsAt: null, pausedLeft: 100 * MINUTE, controlsShown: false },
+  ]) {
+    const state = timer.restore(junk, 10 * MINUTE);
+    const view = timer.view(state);
+    assert.equal(view.minutesLeft, 0, `for ${JSON.stringify(junk)}`);
+    assert.equal(view.finished, false, `for ${JSON.stringify(junk)}`);
+    assert.equal(view.paused, false, `for ${JSON.stringify(junk)}`);
+  }
+});
+
+test('what is saved changes only when the Timer does, not as time passes or a finger moves', () => {
+  const counting = play(running());
+  const later = timer.step(counting, tick(3 * MINUTE));
+  assert.deepEqual(timer.saveable(later), timer.saveable(counting));
+  const dragging = play(running(), drag({ fromY: 600, toY: 400, at: MINUTE, hold: true }));
+  assert.deepEqual(timer.saveable(dragging), timer.saveable(counting));
+  assert.notDeepEqual(timer.saveable(play(running(), press('pause', MINUTE))), timer.saveable(counting));
+});
