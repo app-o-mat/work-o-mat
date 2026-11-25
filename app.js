@@ -3,20 +3,34 @@
 
 import { timer } from './tools/timer.js';
 import { mountTimerView } from './tools/timer-view.js';
+import { mountControls } from './controls.js';
 
 const tools = [{ tool: timer, mountView: mountTimerView }];
 
 const current = tools[0];
 const root = document.getElementById('tool');
-const render = current.mountView(root);
+const renderTool = current.mountView(root);
+const drawControls = mountControls({
+  strip: document.getElementById('controls'),
+  buttons: document.getElementById('tool-buttons'),
+  toolPicker: document.getElementById('tool-picker'),
+  toolCount: tools.length,
+  onPress: (button) => apply({ type: 'button', button, at: Date.now() }),
+});
 let state = current.tool.initialState();
+
+function render() {
+  const view = current.tool.view(state);
+  renderTool(view);
+  drawControls(view.controls);
+}
 
 function apply(input) {
   state = current.tool.step(state, input);
-  render(current.tool.view(state));
+  render();
 }
 
-render(current.tool.view(state));
+render();
 
 // Touches become timestamped inputs. Only the first finger counts.
 let activePointer = null;

@@ -64,3 +64,58 @@ body {
     opacity: 0.5;
   }
 }
+
+/* Paused: the digits dim to about half brightness and hold still. */
+.minutes-left.paused {
+  opacity: 0.5;
+}
+
+/*
+  Controls: a slim strip of dim icons along the bottom, inside the safe area, with no
+  labels or backdrop. Only the buttons catch touches; a Drag anywhere else reaches the Tool.
+*/
+#controls {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 12px) env(safe-area-inset-left);
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  pointer-events: none;
+}
+
+#controls[hidden],
+#tool-picker[hidden] {
+  display: none;
+}
+
+#tool-buttons {
+  display: flex;
+  gap: 24px;
+}
+
+#controls button {
+  pointer-events: auto;
+  width: 56px;
+  height: 56px;
+  padding: 14px;
+  border: 0;
+  background: none;
+  color: var(--digits);
+  opacity: 0.45;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+#controls button:active {
+  opacity: 0.8;
+}
+
+#controls svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}

@@ -19,8 +19,10 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 //   now     time of the latest input
 //   endsAt  when the Countdown reaches 0, or null when the Timer is idle. It stays set
 //           after that time passes (the Timer is Finished) until a Tap or Drag clears it.
+//   pausedLeft  time left when the Countdown was Paused, or null when not Paused
 //   touch   the finger currently down (a Tap until it moves far enough to be a Drag), or null.
 //           It remembers whether the Timer was running or Finished when the finger went down.
+//   controlsShown  whether a Tap has shown the Controls
 
 // Finished: the Countdown has reached 0 and nobody has cleared it yet.
 const isFinished = (state) => state.endsAt !== null && state.now >= state.endsAt;
@@ -29,8 +31,16 @@ const isDragging = (state) => state.touch?.isDrag ?? false;
 
 function minutesLeft(state) {
   if (isDragging(state)) return state.touch.minutes;
+  if (state.pausedLeft !== null) return Math.ceil(state.pausedLeft / MINUTE);
   if (state.endsAt === null) return 0;
   return Math.max(0, Math.ceil((state.endsAt - state.now) / MINUTE));
+}
+
+// The Controls' buttons for the Timer as it is now.
+function buttonsFor(state) {
+  if (isRunning(state)) return ['pause'];
+  if (state.pausedLeft !== null) return ['resume'];
+  return [];
 }
 
 // Follows the finger to (x, y): decides Tap or Drag, and what number a Drag has reached.
@@ -46,45 +56,70 @@ export const timer = {
   id: 'timer',
 
   initialState() {
-    return { now: 0, endsAt: null, touch: null };
+    return { now: 0, endsAt: null, pausedLeft: null, touch: null, controlsShown: false };
   },
 
   step(previous, input) {
-    const state = { ...previous, now: input.at };
-    switch (input.type) {
-      case 'touchStart': {
-        const minutes = minutesLeft(state);
-        const touch = {
-          startX: input.x,
-          startY: input.y,
-          shorterSide: input.shorterSide,
-          fromMinutes: minutes,
-          minutes,
-          isDrag: false,
-          wasRunning: isRunning(state),
-          wasFinished: isFinished(state),
-        };
-        return { ...state, touch };
-      }
-      case 'touchMove':
-        if (!state.touch) return state;
-        return { ...state, touch: follow(state.touch, input) };
-      case 'touchEnd': {
-        if (!state.touch) return state;
-        const { isDrag, minutes, fromMinutes, wasRunning, wasFinished } = follow(state.touch, input);
-        const released = { ...state, touch: null };
-        if (!isDrag) return wasFinished ? { ...released, endsAt: null } : released; // a Tap clears Finished
-        if (wasRunning && minutes === fromMinutes) return released;
-        return { ...released, endsAt: minutes > 0 ? input.at + minutes * MINUTE : null };
-      }
-      case 'touchCancel':
-        return { ...state, touch: null };
-      default:
-        return state;
-    }
+    const next = respond({ ...previous, now: input.at }, input);
+    // The Controls hide whenever they have nothing to show: when idle, and when Finished
+    // (so the pulsing 0 is alone on the screen). Revisit once the Tool Picker has Tools in it.
+    return next.controlsShown && buttonsFor(next).length === 0 ? { ...next, controlsShown: false } : next;
   },
 
   view(state) {
-    return { minutesLeft: minutesLeft(state), finished: isFinished(state) && !isDragging(state) };
+    return {
+      minutesLeft: minutesLeft(state),
+      finished: isFinished(state) && !isDragging(state),
+      paused: state.pausedLeft !== null && !isDragging(state),
+      controls: { shown: state.controlsShown, buttons: buttonsFor(state) },
+    };
   },
 };
+
+// How the Timer responds to one input; `state.now` is already the input's time.
+function respond(state, input) {
+  switch (input.type) {
+    case 'touchStart': {
+      const minutes = minutesLeft(state);
+      const touch = {
+        startX: input.x,
+        startY: input.y,
+        shorterSide: input.shorterSide,
+        fromMinutes: minutes,
+        minutes,
+        isDrag: false,
+        wasRunning: isRunning(state),
+        wasFinished: isFinished(state),
+      };
+      return { ...state, touch };
+    }
+    case 'touchMove':
+      if (!state.touch) return state;
+      return { ...state, touch: follow(state.touch, input) };
+    case 'touchEnd': {
+      if (!state.touch) return state;
+      const { isDrag, minutes, fromMinutes, wasRunning, wasFinished } = follow(state.touch, input);
+      const released = { ...state, touch: null };
+      if (!isDrag) {
+        // A Tap clears Finished, or otherwise shows or hides the Controls.
+        if (wasFinished) return { ...released, endsAt: null };
+        return { ...released, controlsShown: !state.controlsShown };
+      }
+      if (wasRunning && minutes === fromMinutes) return released;
+      return { ...released, pausedLeft: null, endsAt: minutes > 0 ? input.at + minutes * MINUTE : null };
+    }
+    case 'button':
+      if (state.touch) return state; // a finger is on the Timer: let that touch finish first
+      if (input.button === 'pause' && isRunning(state)) {
+        return { ...state, endsAt: null, pausedLeft: state.endsAt - state.now };
+      }
+      if (input.button === 'resume' && state.pausedLeft !== null) {
+        return { ...state, endsAt: state.now + state.pausedLeft, pausedLeft: null };
+      }
+      return state;
+    case 'touchCancel':
+      return { ...state, touch: null };
+    default:
+      return state;
+  }
+}

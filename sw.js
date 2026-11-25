@@ -6,12 +6,13 @@
 // installed there, this one replaces it at once, clears the caches, unregisters itself
 // and reloads the page, so the page runs the latest files.
 
-const VERSION = 3;
+const VERSION = 4;
 
 const FILES = [
   './',
   'styles.css',
   'app.js',
+  'controls.js',
   'tools/timer.js',
   'tools/timer-view.js',
   'manifest.webmanifest',

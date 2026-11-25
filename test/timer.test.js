@@ -201,3 +201,108 @@ test('a Drag back to the same number while the Countdown runs out leaves it Fini
   ];
   assert.equal(finished(play(running, upAndBack)), true);
 });
+
+// --- Controls ---
+
+const tap = (at) => drag({ fromY: 600, toY: 602, at });
+const controls = (state) => timer.view(state).controls;
+const running = () => drag({ toY: TWENTY_FIVE }); // a 25-minute Countdown, let go at t=120
+
+test('during a Countdown a Tap shows the Controls and another Tap hides them', () => {
+  assert.equal(controls(play(running())).shown, false);
+  assert.equal(controls(play(running(), tap(MINUTE))).shown, true);
+  assert.equal(controls(play(running(), tap(MINUTE), tap(2 * MINUTE))).shown, false);
+});
+
+test('a Drag never toggles the Controls, not even a long sideways Drag', () => {
+  const sideways = (at) => [
+    { type: 'touchStart', x: 100, y: 600, shorterSide: IPAD, at },
+    { type: 'touchMove', x: 300, y: 600, at: at + 100 },
+    { type: 'touchEnd', x: 300, y: 600, at: at + 120 },
+  ];
+  assert.equal(controls(play(running(), sideways(MINUTE))).shown, false);
+  assert.equal(controls(play(running(), tap(MINUTE), sideways(2 * MINUTE))).shown, true, 'and never hides them');
+});
+
+test('the Controls stay hidden while they have nothing to show', () => {
+  assert.equal(controls(play(tap(0))).shown, false, 'a Tap on an idle Timer shows nothing');
+  assert.equal(controls(play(tap(0), drag({ toY: TWENTY_FIVE, at: MINUTE }))).shown, false, 'and nothing pops up later');
+  const cancelled = play(running(), tap(MINUTE), drag({ fromY: 300, toY: 900, at: 2 * MINUTE }));
+  assert.equal(controls(cancelled).shown, false, 'cancelling the Countdown hides them');
+});
+
+const press = (button, at) => ({ type: 'button', button, at });
+const paused = (state) => timer.view(state).paused;
+
+test('during a Countdown the Controls hold Pause, which freezes the Minutes Left and dims the digits', () => {
+  const running = drag({ toY: TWENTY_FIVE }); // 25 minutes, let go at t=120
+  assert.deepEqual(controls(play(running)).buttons, ['pause']);
+  assert.deepEqual(controls(timer.initialState()).buttons, [], 'nothing to pause when idle');
+  assert.equal(paused(play(running)), false);
+
+  const pausedAt = 5 * MINUTE + 30_120; // 19m30s left, shows 20
+  const pausedTimer = play(running, press('pause', pausedAt));
+  assert.equal(paused(pausedTimer), true);
+  assert.equal(minutesLeft(pausedTimer), 20);
+  assert.equal(minutesLeft(timer.step(pausedTimer, tick(pausedAt + 30 * MINUTE))), 20, 'frozen');
+  assert.equal(finished(timer.step(pausedTimer, tick(pausedAt + 30 * MINUTE))), false, 'never Finishes while Paused');
+});
+
+test('while Paused the Controls hold Resume, which continues the Countdown from the frozen time', () => {
+  const running = drag({ toY: TWENTY_FIVE }); // 25 minutes, let go at t=120
+  const pausedAt = 5 * MINUTE + 30_120; // 19m30s left
+  const resumedAt = pausedAt + 60 * MINUTE;
+  assert.deepEqual(controls(play(running, press('pause', pausedAt))).buttons, ['resume']);
+
+  const resumed = play(running, press('pause', pausedAt), press('resume', resumedAt));
+  assert.equal(paused(resumed), false);
+  assert.deepEqual(controls(resumed).buttons, ['pause']);
+  assert.equal(minutesLeft(timer.step(resumed, tick(resumedAt + 9 * MINUTE + 30_000))), 10);
+  assert.equal(finished(timer.step(resumed, tick(resumedAt + 19 * MINUTE + 30_000))), true);
+});
+
+test('letting go of a Drag while Paused starts a fresh Countdown from the new number', () => {
+  const running = drag({ toY: TWENTY_FIVE }); // 25 minutes, let go at t=120
+  const pausedAt = 5 * MINUTE + 30_120; // shows 20
+  const twoMinutes = 0.4 * IPAD * (2 / 25);
+  const at = pausedAt + MINUTE;
+  const fresh = play(running, press('pause', pausedAt), drag({ fromY: 600, toY: 600 - twoMinutes, at }));
+  assert.equal(paused(fresh), false);
+  assert.equal(minutesLeft(fresh), 22);
+  assert.equal(minutesLeft(timer.step(fresh, tick(at + 120 + 2 * MINUTE))), 20, 'counting');
+
+  const sameNumber = play(running, press('pause', pausedAt), [
+    { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at },
+    { type: 'touchMove', x: 400, y: 580, at: at + 50 },
+    { type: 'touchEnd', x: 400, y: 600, at: at + 100 },
+  ]);
+  assert.equal(paused(sameNumber), false, 'a Drag always means "count down from this"');
+  assert.equal(minutesLeft(timer.step(sameNumber, tick(at + 100 + 10 * MINUTE))), 10);
+
+  const toZero = play(running, press('pause', pausedAt), drag({ fromY: 300, toY: 900, at }));
+  assert.equal(paused(toZero), false);
+  assert.equal(minutesLeft(toZero), 0);
+  assert.deepEqual(controls(toZero).buttons, []);
+});
+
+test('the Controls hide when the Timer becomes Finished, and a Tap while Finished does not show them', () => {
+  const running = drag({ toY: TWENTY_FIVE }); // ends at ENDS_AT
+  const shownThenFinished = play(running, tap(MINUTE), tick(ENDS_AT));
+  assert.equal(controls(play(running, tap(MINUTE))).shown, true);
+  assert.equal(controls(shownThenFinished).shown, false);
+
+  const cleared = timer.step(timer.step(shownThenFinished, tap(ENDS_AT + MINUTE)[0]), tap(ENDS_AT + MINUTE)[2]);
+  assert.equal(finished(cleared), false);
+  assert.equal(controls(cleared).shown, false, 'the Tap only cleared Finished');
+});
+
+test('the digits are not dimmed while Dragging a Paused Timer', () => {
+  const pausedTimer = [running(), press('pause', 5 * MINUTE)];
+  const dragging = play(pausedTimer, drag({ fromY: 600, toY: 500, at: 6 * MINUTE, hold: true }));
+  assert.equal(paused(dragging), false);
+});
+
+test('Pause and Resume are ignored while a finger is on the Timer', () => {
+  const holding = [running(), { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: 5 * MINUTE }];
+  assert.equal(paused(play(holding, press('pause', 5 * MINUTE + 50))), false);
+});

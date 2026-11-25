@@ -8,5 +8,6 @@ export function mountTimerView(root) {
   return function render(view) {
     minutesLeft.textContent = String(view.minutesLeft);
     minutesLeft.classList.toggle('finished', view.finished);
+    minutesLeft.classList.toggle('paused', view.paused);
   };
 }
