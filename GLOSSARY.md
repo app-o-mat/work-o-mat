@@ -1,6 +1,6 @@
 # Work-o-mat
 
-A personal, offline iPad app made of a small set of full-screen Tools. It starts with a minimalist Timer.
+A personal, offline app for iOS devices (iPhone and iPad) made of a small set of full-screen Tools. It starts with a minimalist Timer.
 
 ## App
 
