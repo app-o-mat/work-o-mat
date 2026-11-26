@@ -113,16 +113,16 @@ body {
   opacity: 0.8;
 }
 
-/* A colour dot keeps its own colour at full strength, ringed while it's the selected one. */
-#controls button.colour {
+/* A color dot keeps its own color at full strength, ringed while it's the selected one. */
+#controls button.color {
   opacity: 1;
 }
 
-#controls button.colour .ring {
+#controls button.color .ring {
   display: none;
 }
 
-#controls button.colour[aria-pressed="true"] .ring {
+#controls button.color[aria-pressed="true"] .ring {
   display: inline;
 }
 

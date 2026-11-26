@@ -1,4 +1,4 @@
-// Generates the home-screen icons: a bold "25" in the digit colour on the background colour.
+// Generates the home-screen icons: a bold "25" in the digit color on the background color.
 // Uses only Node's built-in modules. Run: node scripts/make-icons.js
 
 import { deflateSync, crc32 } from 'node:zlib';
@@ -89,7 +89,7 @@ function encodePng(size, raw) {
   header.writeUInt32BE(size, 0);
   header.writeUInt32BE(size, 4);
   header[8] = 8; // bit depth
-  header[9] = 2; // colour type: RGB
+  header[9] = 2; // color type: RGB
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', header),
