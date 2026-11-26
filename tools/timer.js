@@ -16,7 +16,7 @@ const MAX_MINUTES = 99;
 // further is a Drag. With the Pen on there's no such split: every touch is a Stroke.
 const TAP_LIMIT_PX = 10;
 // A Stroke's width, in units of the screen's shorter side.
-const STROKE_WIDTH = 0.012;
+const STROKE_WIDTH = 0.0084; // about 7 px on an iPad
 // A Stroke drops points closer than this to the last one it kept (also in shorter-side units),
 // so saved Ink stays small. About 3 px on an iPad.
 const MIN_POINT_SPACING = 0.004;

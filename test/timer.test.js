@@ -462,7 +462,7 @@ const RIGHT_THEN_DOWN_INK = [{ x: 0, y: 0 }, { x: 0.1, y: 0 }, { x: 0.1, y: 0.1 
 test('with the Pen on, a Drag lays down a light Stroke that starts where the touch started', () => {
   assert.deepEqual(strokes(play(penOn(), stroke(RIGHT_THEN_DOWN))), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }]);
   assert.deepEqual(strokes(play(penOn(), stroke(RIGHT_THEN_DOWN, { hold: true }))), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }], 'shown while writing');
-  assert.equal(timer.view(play(penOn(), stroke(RIGHT_THEN_DOWN))).ink.width, 0.012);
+  assert.equal(timer.view(play(penOn(), stroke(RIGHT_THEN_DOWN))).ink.width, 0.0084);
   assert.deepEqual(strokes(timer.initialState()), [], 'a new Timer has no Ink');
 });
 
@@ -794,7 +794,7 @@ test('with the Pen on, ending Finished takes two steps: the ringed dot or the Co
 
 test('starting, Pausing, Resuming, canceling and Finishing a Countdown all leave the Ink alone', () => {
   const inkOf = (state) => timer.view(state).ink;
-  const writtenInk = { width: 0.012, strokes: [{ color: RED, points: RIGHT_THEN_DOWN_INK }, { color: RED, points: DOWN_INK }] };
+  const writtenInk = { width: 0.0084, strokes: [{ color: RED, points: RIGHT_THEN_DOWN_INK }, { color: RED, points: DOWN_INK }] };
   const written = play(tap(0), press('red', 200), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000 }), press('red', 3000));
   assert.deepEqual(inkOf(written), writtenInk);
 
