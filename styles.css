@@ -34,12 +34,21 @@ body {
   place-items: center;
 }
 
+/* Ink covers the whole screen, safe areas included, underneath the Minutes Left. */
+.ink {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 /*
   Minutes Left: digit height about 60% of the shorter side.
   SF Mono's digits are about 0.7em tall and 0.6em wide, so 86vmin gives 60vmin digits.
   In portrait the width caps it, so that "99" (1.2em) still fits in about 90% of the width.
 */
 .minutes-left {
+  position: relative; /* above the Ink */
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

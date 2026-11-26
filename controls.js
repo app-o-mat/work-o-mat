@@ -2,17 +2,19 @@
 // it shows what the Tool's view says and reports which button was pressed.
 //
 // Each button in the view is either a name ('pause'), drawn as that name's icon, or
-// { name, color, selected }: a filled dot in `color` (a CSS color value), ringed while selected.
+// { name, color, label, selected }: a filled dot in `color` (a CSS color value), ringed while
+// selected.
 
 const ICONS = {
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
   resume: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>',
+  stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
 };
 
 // The dot is drawn in the button's own color; the ring shows only while the button is selected.
 const DOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle class="ring" cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
 
-const LABELS = { pause: 'Pause', resume: 'Resume' };
+const LABELS = { pause: 'Pause', resume: 'Resume', stop: 'Stop writing' };
 
 const asButton = (button) => (typeof button === 'string' ? { name: button } : button);
 
@@ -44,11 +46,11 @@ export function mountControls({ strip, buttons, toolPicker, toolCount, onPress }
   };
 }
 
-function createButton({ name, color }) {
+function createButton({ name, color, label }) {
   const button = document.createElement('button');
   button.type = 'button';
   button.dataset.button = name;
-  button.setAttribute('aria-label', LABELS[name] ?? name);
+  button.setAttribute('aria-label', label ?? LABELS[name]);
   if (color) {
     button.classList.add('color');
     button.style.color = color;

@@ -14,6 +14,11 @@ const DRAG_FRACTION_MINUTES = 25;
 const MAX_MINUTES = 99;
 // A touch that moves less than this (in any direction) is a Tap; anything further is a Drag.
 const TAP_LIMIT_PX = 10;
+// A Stroke's width, in units of the screen's shorter side.
+const STROKE_WIDTH = 0.012;
+// A Stroke drops points closer than this to the last one it kept (also in shorter-side units),
+// so saved Ink stays small. About 3 px on an iPad.
+const MIN_POINT_SPACING = 0.004;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -24,15 +29,21 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 //   pausedLeft  time left when the Countdown was Paused, or null when not Paused
 //   touch   the finger currently down (a Tap until it moves far enough to be a Drag), or null.
 //           It remembers whether the Timer was running or Finished when the finger went down.
+//           While the Pen is on, it holds the Stroke in progress, which counts once it's a Drag.
 //   controlsShown  whether a Tap has shown the Controls
+//   penColor  the name of the Pen's color, or null while the Pen is off
+//   strokes  the finished Strokes, oldest first, each { color: name, points: [{ x, y }] }.
+//            Points are relative to the screen's center, in units of its shorter side.
 
 // Finished: the Countdown has reached 0 and nobody has cleared it yet.
 const isFinished = (state) => state.endsAt !== null && state.now >= state.endsAt;
 const isRunning = (state) => state.endsAt !== null && !isFinished(state);
-const isDragging = (state) => state.touch?.isDrag ?? false;
+// A Drag sets the Minutes Left, unless the Pen is on and it lays down a Stroke instead.
+const isWriting = (state) => Boolean(state.touch?.isDrag && state.touch.stroke);
+const isSettingTime = (state) => Boolean(state.touch?.isDrag) && !isWriting(state);
 
 function minutesLeft(state) {
-  if (isDragging(state)) return state.touch.minutes;
+  if (isSettingTime(state)) return state.touch.minutes;
   if (state.pausedLeft !== null) return Math.ceil(state.pausedLeft / MINUTE);
   if (state.endsAt === null) return 0;
   return Math.max(0, Math.ceil((state.endsAt - state.now) / MINUTE));
@@ -49,17 +60,48 @@ function isValidSaved(saved, now) {
   return validEnd && validPause && !(endsAt !== null && pausedLeft !== null) && typeof controlsShown === 'boolean';
 }
 
-// The Controls' buttons for the Timer as it is now.
+// The Pen's colors, stored by name. The view gives the Controls and the Ink layer their CSS values.
+const COLORS = { light: { value: '#c8d0db', label: 'Write in light' } };
+
+// The Controls' buttons for the Timer as it is now, in order.
 function buttonsFor(state) {
-  if (isRunning(state)) return ['pause'];
-  if (state.pausedLeft !== null) return ['resume'];
-  return [];
+  const buttons = [];
+  if (isRunning(state)) buttons.push('pause');
+  if (state.pausedLeft !== null) buttons.push('resume');
+  for (const [name, { value, label }] of Object.entries(COLORS)) {
+    buttons.push({ name, color: value, label, selected: name === state.penColor });
+  }
+  if (state.penColor !== null) buttons.push('stop');
+  return buttons;
 }
 
-// Follows the finger to (x, y): decides Tap or Drag, and what number a Drag has reached.
-function follow(touch, { x, y }) {
+// Where a touch at (x, y) px is on the Ink: relative to the screen's center, in units of its
+// shorter side, so Ink keeps its size and centering on any screen and after a rotation.
+function toInk({ x, y, width, height }) {
+  const side = Math.min(width, height);
+  return { x: (x - width / 2) / side, y: (y - height / 2) / side };
+}
+
+// The Strokes the view draws, with their CSS colors: the finished ones, then the one in progress.
+function strokesToDraw(state) {
+  const all = isWriting(state) ? [...state.strokes, state.touch.stroke] : state.strokes;
+  return all.map(({ color, points }) => ({ color: COLORS[color].value, points }));
+}
+
+// Adds a point to a Stroke, unless it's too close to the last point kept.
+function extend(stroke, point) {
+  const last = stroke.points.at(-1);
+  if (Math.hypot(point.x - last.x, point.y - last.y) < MIN_POINT_SPACING) return stroke;
+  return { ...stroke, points: [...stroke.points, point] };
+}
+
+// Follows the finger: decides Tap or Drag, and what number a Drag has reached
+// or, while the Pen is on, where the Stroke has reached.
+function follow(touch, input) {
+  const { x, y } = input;
   const isDrag = touch.isDrag || Math.hypot(x - touch.startX, y - touch.startY) >= TAP_LIMIT_PX;
   if (!isDrag) return touch;
+  if (touch.stroke) return { ...touch, isDrag, stroke: extend(touch.stroke, toInk(input)) };
   const pxPerMinute = (DRAG_FRACTION * touch.shorterSide) / DRAG_FRACTION_MINUTES;
   const minutes = clamp(touch.fromMinutes + Math.trunc((touch.startY - y) / pxPerMinute), 0, MAX_MINUTES);
   return { ...touch, isDrag, minutes };
@@ -69,7 +111,7 @@ export const timer = {
   id: 'timer',
 
   initialState() {
-    return { now: 0, endsAt: null, pausedLeft: null, touch: null, controlsShown: false };
+    return { now: 0, endsAt: null, pausedLeft: null, touch: null, controlsShown: false, penColor: null, strokes: [] };
   },
 
   saveable(state) {
@@ -85,17 +127,17 @@ export const timer = {
 
   step(previous, input) {
     const next = respond({ ...previous, now: input.at }, input);
-    // The Controls hide whenever they have nothing to show: when idle, and when Finished
-    // (so the pulsing 0 is alone on the screen). Revisit once the Tool Picker has Tools in it.
-    return next.controlsShown && buttonsFor(next).length === 0 ? { ...next, controlsShown: false } : next;
+    // The Controls hide while the Timer is Finished, so the pulsing 0 is alone on the screen.
+    return next.controlsShown && isFinished(next) ? { ...next, controlsShown: false } : next;
   },
 
   view(state) {
     return {
       minutesLeft: minutesLeft(state),
-      finished: isFinished(state) && !isDragging(state),
-      paused: state.pausedLeft !== null && !isDragging(state),
+      finished: isFinished(state) && !isSettingTime(state),
+      paused: state.pausedLeft !== null && !isSettingTime(state),
       controls: { shown: state.controlsShown, buttons: buttonsFor(state) },
+      ink: { width: STROKE_WIDTH, strokes: strokesToDraw(state) },
       keepAwake: isRunning(state),
     };
   },
@@ -115,6 +157,8 @@ function respond(state, input) {
         isDrag: false,
         wasRunning: isRunning(state),
         wasFinished: isFinished(state),
+        // It starts where the finger went down, so the start of each letter isn't cut off.
+        stroke: state.penColor === null ? null : { color: state.penColor, points: [toInk(input)] },
       };
       return { ...state, touch };
     }
@@ -123,13 +167,14 @@ function respond(state, input) {
       return { ...state, touch: follow(state.touch, input) };
     case 'touchEnd': {
       if (!state.touch) return state;
-      const { isDrag, minutes, fromMinutes, wasRunning, wasFinished } = follow(state.touch, input);
+      const { isDrag, minutes, fromMinutes, wasRunning, wasFinished, stroke } = follow(state.touch, input);
       const released = { ...state, touch: null };
       if (!isDrag) {
         // A Tap clears Finished, or otherwise shows or hides the Controls.
         if (wasFinished) return { ...released, endsAt: null };
         return { ...released, controlsShown: !state.controlsShown };
       }
+      if (stroke) return { ...released, strokes: [...state.strokes, stroke] };
       if (wasRunning && minutes === fromMinutes) return released;
       return { ...released, pausedLeft: null, endsAt: minutes > 0 ? input.at + minutes * MINUTE : null };
     }
@@ -141,6 +186,8 @@ function respond(state, input) {
       if (input.button === 'resume' && state.pausedLeft !== null) {
         return { ...state, endsAt: state.now + state.pausedLeft, pausedLeft: null };
       }
+      if (Object.hasOwn(COLORS, input.button)) return { ...state, penColor: input.button };
+      if (input.button === 'stop') return { ...state, penColor: null };
       return state;
     case 'touchCancel':
       return { ...state, touch: null };
