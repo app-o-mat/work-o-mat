@@ -125,7 +125,8 @@ export function render(width, height, hourglassHeight) {
     const row = Buffer.alloc(1 + width * 3); // leading 0 = PNG filter type "none"
     for (let x = 0; x < width; x++) {
       const p = [(x + 0.5 - originX) / scale, (y + 0.5 - originY) / scale];
-      const coverage = Math.max(0, Math.min(1, 0.5 - picture(p) / pixel));
+      const near = p[0] > -0.5 && p[0] < 1.5 && p[1] > -0.5 && p[1] < 2; // the pen ends near y = 1.3
+      const coverage = near ? Math.max(0, Math.min(1, 0.5 - picture(p) / pixel)) : 0;
       for (let ch = 0; ch < 3; ch++) {
         row[1 + x * 3 + ch] = Math.round(BACKGROUND[ch] + (INK[ch] - BACKGROUND[ch]) * coverage);
       }
