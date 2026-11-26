@@ -61,7 +61,11 @@ function isValidSaved(saved, now) {
 }
 
 // The Pen's colors, stored by name. The view gives the Controls and the Ink layer their CSS values.
-const COLORS = { light: { value: '#c8d0db', label: 'Write in light' } };
+const COLORS = {
+  light: { value: '#c8d0db', label: 'Write in light' }, // the digit color
+  red: { value: '#e8898a', label: 'Write in red' },
+  gray: { value: '#7d8796', label: 'Write in gray' },
+};
 
 // The Controls' buttons for the Timer as it is now, in order.
 function buttonsFor(state) {
