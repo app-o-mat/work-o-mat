@@ -126,9 +126,11 @@ async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   try {
     if (isDevelopmentHost(location.hostname)) {
+      showVersion('dev');
       await removeServiceWorker();
       return;
     }
+    askVersion();
     const registration = await navigator.serviceWorker.register('sw.js');
     const takeOverIfWaiting = () => registration.waiting?.postMessage('take-over');
     takeOverIfWaiting();
@@ -147,6 +149,20 @@ async function registerServiceWorker() {
   } catch (error) {
     console.error('Service worker registration failed', error);
   }
+}
+
+// The version running shows small in the bottom-right corner, so you can see when an update
+// has taken over. It comes from the service worker that served the page, which holds VERSION.
+// On the very first visit no worker serves the page yet, so the corner stays empty.
+function showVersion(text) {
+  document.getElementById('version').textContent = text;
+}
+function askVersion() {
+  const worker = navigator.serviceWorker.controller;
+  if (!worker) return;
+  const channel = new MessageChannel();
+  channel.port1.onmessage = (event) => showVersion(`v${event.data}`);
+  worker.postMessage('version', [channel.port2]);
 }
 
 async function removeServiceWorker() {

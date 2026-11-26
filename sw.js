@@ -6,7 +6,7 @@
 // installed there, this one replaces it at once, clears the caches, unregisters itself
 // and reloads the page, so the page runs the latest files.
 
-const VERSION = 24;
+const VERSION = 25;
 
 const FILES = [
   './',
@@ -83,6 +83,8 @@ function serveFromCache() {
 
   self.addEventListener('message', (event) => {
     if (event.data === 'take-over') self.skipWaiting();
+    // The page asks which version served it, to show it in the corner.
+    if (event.data === 'version') event.ports[0]?.postMessage(VERSION);
   });
 
   self.addEventListener('fetch', (event) => {

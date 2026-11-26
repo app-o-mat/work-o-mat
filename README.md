@@ -42,7 +42,7 @@ When the Countdown reaches 0, the Controls hide and the 0 pulses slowly.
 
 - The screen stays awake while a Countdown runs, and is allowed to sleep at other times. This needs iOS or iPadOS 18.4 or later. On older versions the screen sleeps as usual.
 - A Countdown stays correct while the device sleeps or the app is in the background. If you close the app, it reopens exactly as you left it: running, Paused, or Finished if the time ran out meanwhile.
-- New versions download in the background while you're online and take over the next time you open the app or bring it to the front. Your Countdown and Ink are kept.
+- New versions download in the background while you're online and take over the next time you open the app or bring it to the front. Your Countdown and Ink are kept. The version running shows tiny in the bottom-right corner (`dev` when served from `localhost`).
 
 ## Writing on the Timer
 

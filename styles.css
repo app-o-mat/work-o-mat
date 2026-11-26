@@ -203,3 +203,16 @@ body {
   height: 28px;
   fill: currentColor;
 }
+
+/*
+  The version, tiny and dim in the bottom-right corner, below the Controls' buttons (which sit
+  12px inside the bottom safe area). It lets touches through to the Timer.
+*/
+#version {
+  position: fixed;
+  right: calc(env(safe-area-inset-right) + 8px);
+  bottom: calc(env(safe-area-inset-bottom) + 2px);
+  font: 10px ui-monospace, "SF Mono", Menlo, monospace;
+  opacity: 0.3;
+  pointer-events: none;
+}
