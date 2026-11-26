@@ -507,13 +507,44 @@ test('hiding the Controls with the Controls Button turns the Pen off, and showin
   assert.deepEqual(strokes(playFrom(cleared, press('undo', 5000))), [{ color: RED, points: RIGHT_THEN_DOWN_INK }], 'and Undo after Clear');
 });
 
-test('with the Pen on, a Tap hides the Controls, turns the Pen off and leaves no Ink', () => {
-  const tapped = play(penOn(), tap(1000)); // the Controls were showing: the Tap hides them
-  assert.equal(controls(tapped).shown, false);
-  assert.deepEqual(strokes(tapped), []);
-  const shownAgain = playFrom(tapped, tap(2000));
-  assert.equal(controls(shownAgain).shown, true, 'and another Tap shows them again');
-  assert.deepEqual(controls(shownAgain).buttons, showing(...dots()), 'with the Pen off');
+// A finger going down at the iPad's center and lifting there without moving.
+const DOT = [[410, 590]];
+const DOT_INK = [{ x: 0, y: 0 }];
+
+test('with the Pen on, a touch that does not move leaves a dot, a one-point Stroke, and the Controls stay as they are', () => {
+  const dotted = play(penOn(), stroke(DOT, { at: 1000 }));
+  assert.deepEqual(strokes(dotted), [{ color: LIGHT, points: DOT_INK }]);
+  assert.deepEqual(controls(dotted), { shown: true, buttons: showing(...dots('light'), 'undo', 'clear') }, 'the Controls still show, the Pen still on');
+  const inRed = play(tap(0), press('red', 200), stroke(DOT, { at: 1000 }));
+  assert.deepEqual(strokes(inRed), [{ color: RED, points: DOT_INK }], "in the Pen's color");
+});
+
+test('with the Pen on, a touch that moves less than 10 px leaves exactly the Stroke it traced', () => {
+  const accent = [[410, 590], [414, 590], [414, 594]]; // 4 px right, then 4 px down: about 0.0049 each
+  const ticked = play(penOn(), stroke(accent, { at: 1000 }));
+  assert.deepEqual(strokes(ticked), [{ color: LIGHT, points: [{ x: 0, y: 0 }, { x: 4 / IPAD, y: 0 }, { x: 4 / IPAD, y: 4 / IPAD }] }]);
+  assert.equal(controls(ticked).shown, true, 'and the Controls stay showing');
+});
+
+test('with the Pen on, no touch shows or hides the Controls or changes the Minutes Left or the Countdown', () => {
+  const shownWithPen = play(running(), penOn(MINUTE));
+  for (const [label, touch] of [
+    ['a dot', stroke(DOT, { at: 2 * MINUTE })],
+    ['a touch that would be a Tap with the Pen off', tap(2 * MINUTE)],
+    ['a long Stroke', stroke(RIGHT_THEN_DOWN, { at: 2 * MINUTE })],
+  ]) {
+    const touched = playFrom(shownWithPen, touch);
+    assert.equal(controls(touched).shown, true, `${label} leaves the Controls showing`);
+    assert.equal(minutesLeft(playFrom(touched, tick(3 * MINUTE + 1000))), 22, `${label} leaves the Countdown running`);
+    assert.equal(strokes(touched).length, 1, `${label} is Ink`);
+  }
+});
+
+test('with the Pen on, the Stroke in progress is shown from the moment the finger goes down', () => {
+  const down = play(penOn(), touchStart(410, 590, 1000));
+  assert.deepEqual(strokes(down), [{ color: LIGHT, points: DOT_INK }]);
+  const nudged = playFrom(down, touchMove(414, 590, 1100));
+  assert.deepEqual(strokes(nudged), [{ color: LIGHT, points: [{ x: 0, y: 0 }, { x: 4 / IPAD, y: 0 }] }], 'and grows with it under 10 px');
 });
 
 test('a color dot press while the Controls are hidden is ignored, so the Pen never turns on then', () => {
@@ -535,6 +566,27 @@ test('with the Pen on, a canceled touch drops its Stroke', () => {
   assert.deepEqual(strokes(play(penOn(), stroke(RIGHT_THEN_DOWN), stroke(RIGHT_THEN_DOWN, { at: 2000, hold: true }), { type: 'touchCancel', at: 2500 })), [
     { color: LIGHT, points: RIGHT_THEN_DOWN_INK },
   ], 'earlier Strokes stay');
+});
+
+test('with the Pen on, a canceled touch that has not moved leaves no dot', () => {
+  const canceled = play(penOn(), touchStart(410, 590, 1000), { type: 'touchCancel', at: 1100 });
+  assert.deepEqual(strokes(canceled), []);
+  assert.deepEqual(controls(canceled), { shown: true, buttons: showing(...dots('light')) }, 'and nothing else changes');
+});
+
+test('Undo, Clear and Undo after Clear treat dots like any other Stroke, and a new dot forgets the Ink a Clear set aside', () => {
+  const written = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOT, { at: 2000 }));
+  assert.deepEqual(strokes(playFrom(written, press('undo', 3000))), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }], 'Undo removes the dot');
+  const cleared = playFrom(written, press('clear', 3000));
+  assert.deepEqual(strokes(cleared), []);
+  assert.deepEqual(strokes(playFrom(cleared, press('undo', 4000))), [
+    { color: LIGHT, points: RIGHT_THEN_DOWN_INK },
+    { color: LIGHT, points: DOT_INK },
+  ], 'Undo after Clear brings the dot back too');
+  const dottedAfterClear = playFrom(cleared, stroke(DOT, { at: 4000 }));
+  const undone = playFrom(dottedAfterClear, press('undo', 5000));
+  assert.deepEqual(strokes(undone), []);
+  assert.deepEqual(controls(undone).buttons, showing(...dots('light')), 'the cleared Ink is gone for good');
 });
 
 test('a Stroke drops points that are very close to the last one it kept', () => {
@@ -676,7 +728,10 @@ test('Clear with no Strokes changes nothing, so the Ink set aside stays recovera
   const restored = playFrom(cleared, press('clear', 3000), press('undo', 4000));
   assert.deepEqual(strokes(restored), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }]);
   const holding = playFrom(cleared, press('undo', 3000), touchStart(400, 600, 4000), press('clear', 4050));
-  assert.equal(strokes(holding).length, 1, 'and Clear is ignored while a finger is on the Timer');
+  assert.deepEqual(strokes(holding), [
+    { color: LIGHT, points: RIGHT_THEN_DOWN_INK },
+    { color: LIGHT, points: [{ x: -10 / IPAD, y: 10 / IPAD }] }, // the Stroke the finger is drawing
+  ], 'and Clear is ignored while a finger is on the Timer');
 });
 
 // --- The Pen with Countdowns, Paused and Finished ---
@@ -693,12 +748,15 @@ test('with the Pen on, reaching Finished leaves the Controls showing and the Pen
   assert.deepEqual(controls(finishedTimer), { shown: true, buttons: showing(...dots('light')) });
 });
 
-test('with the Pen on, a Tap while Finished clears it, the Controls stay showing, and the Pen is still on', () => {
-  const cleared = play(finishedWithPen(), tap(ENDS_AT + MINUTE));
-  assert.equal(finished(cleared), false);
-  assert.equal(minutesLeft(cleared), 0);
-  assert.deepEqual(controls(cleared), { shown: true, buttons: showing(...dots('light')) });
-  assert.deepEqual(strokes(cleared), [], 'and leaves no Ink');
+test('with the Pen on, a touch that would be a Tap while Finished leaves a dot and the 0 pulsing, the Controls and the Pen as they were', () => {
+  const dotted = play(finishedWithPen(), stroke(DOT, { at: ENDS_AT + MINUTE }));
+  assert.equal(finished(dotted), true);
+  assert.equal(minutesLeft(dotted), 0);
+  assert.deepEqual(controls(dotted), { shown: true, buttons: showing(...dots('light'), 'undo', 'clear') });
+  assert.deepEqual(strokes(dotted), [{ color: LIGHT, points: DOT_INK }]);
+  const touchedAgain = playFrom(dotted, tap(ENDS_AT + 2 * MINUTE));
+  assert.equal(finished(touchedAgain), true, 'a touch that would be a Tap with the Pen off leaves it Finished');
+  assert.equal(strokes(touchedAgain).length, 2, 'and is Ink too');
 });
 
 test('with the Pen on, a Stroke while Finished adds Ink and leaves the 0 pulsing', () => {
@@ -945,6 +1003,18 @@ test('Ink comes back after restoring, with its colors and points, and Undo still
   const once = timer.step(reopened, press('undo', 11 * MINUTE));
   assert.deepEqual(strokes(once), [{ color: RED, points: RIGHT_THEN_DOWN_INK }]);
   assert.deepEqual(strokes(timer.step(once, press('undo', 12 * MINUTE))), []);
+});
+
+test('dots, one-point Strokes, come back after restoring, and Undo removes them like any other Stroke', () => {
+  const written = play(tap(0), press('red', 200), stroke(DOT, { at: 1000 }), stroke(RIGHT_THEN_DOWN, { at: 2000 }));
+  const reopened = reopen(written, 10 * MINUTE);
+  assert.deepEqual(strokes(reopened), [
+    { color: RED, points: DOT_INK },
+    { color: RED, points: RIGHT_THEN_DOWN_INK },
+  ]);
+  const savedDot = { endsAt: null, pausedLeft: null, controlsShown: false, strokes: [{ color: 'gray', points: [{ x: 0.2, y: -0.1 }] }], setAside: null };
+  assert.deepEqual(strokes(timer.restore(savedDot, 0)), [{ color: GRAY, points: [{ x: 0.2, y: -0.1 }] }], 'a saved dot on its own');
+  assert.deepEqual(strokes(timer.step(timer.step(reopened, press('undo', 11 * MINUTE)), press('undo', 12 * MINUTE))), []);
 });
 
 test('invalid saved Ink restores as no Ink, and the Countdown is still restored', () => {

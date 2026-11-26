@@ -28,7 +28,7 @@ At 0, the words "Swipe up to set timer" show at the top as a reminder. They go a
 ### The Controls
 
 - **The Controls Button**, a small, dim button with a wrench icon, is always on screen. While the Controls are hidden it sits alone at the bottom center: tap it to show the Controls, a strip of dim buttons along the bottom. Once they're showing, it's the left-most of their buttons, and tapping it hides them again. It never changes the time, and never stops Finished.
-- A **Tap** anywhere (a touch that barely moves) also shows or hides the Controls. A Drag never shows or hides them.
+- With the Pen off, a **Tap** anywhere (a touch that barely moves) also shows or hides the Controls. A Drag never shows or hides them, and with the Pen on no touch does.
 - While the Controls are showing during a Countdown, the exact time left shows small at the top as `MM:SS`.
 - **Pause** freezes the Countdown and dims the digits. **Resume** carries on from where it stopped. Dragging while Paused and letting go above 0 starts a fresh Countdown instead.
 
@@ -36,8 +36,8 @@ At 0, the words "Swipe up to set timer" show at the top as a reminder. They go a
 
 When the Countdown reaches 0, the 0 pulses slowly. The Controls stay as they were, showing or hidden, and you can still show or hide them with the Controls Button. The exact time left doesn't show while Finished.
 
-- **Tap** to stop the pulsing and go back to a quiet 0. The Controls stay as they are.
-- Or **Drag** to set a new number and start the next Countdown straight away. With the Pen on, see below.
+- **Tap** to stop the pulsing and go back to a quiet 0. The Controls stay as they are. With the Pen on a touch writes instead, see below.
+- Or **Drag** to set a new number and start the next Countdown straight away.
 
 ### Sleep, closing and updates
 
@@ -50,13 +50,13 @@ When the Countdown reaches 0, the 0 pulses slowly. The Controls stay as they wer
 You can jot down what you're working on, straight onto the Timer's background, underneath the number.
 
 - **Turn the Pen on:** show the Controls, then tap one of the three color dots (light, red or gray). The dot gets a ring, and the number shrinks to the middle of the screen to make room.
-- **Write:** with the Pen on, every touch that moves lays down Ink, like a marker. It never changes the time. A finger and an Apple Pencil work the same way.
+- **Write:** with the Pen on, every touch lays down Ink, like a marker, however short: a touch that moves leaves exactly the line it traced, and a touch that doesn't move leaves a round dot, for the dot of an "i" or a period. A touch never changes the time or shows or hides the Controls while the Pen is on. A finger and an Apple Pencil work the same way.
 - **Change color:** tap another dot.
 - **Turn the Pen off:** tap the ringed dot, or hide the Controls. Drags set the time again.
-- **Undo** removes the latest Stroke, one at a time. It works with the Pen on or off. There's no Redo.
+- **Undo** removes the latest Stroke, one at a time, dots included. It works with the Pen on or off. There's no Redo.
 - **Clear** removes all the Ink at once, with no confirmation. If that was a mistake, Undo straight away brings it all back. Once you write a new Stroke, the cleared Ink is gone for good.
 
-The Pen is only ever on while the Controls are showing. Hiding them, with the Controls Button or a Tap, turns the Pen off and leaves the Ink as it is, so the next Drag with the Controls hidden always sets the time. Showing the Controls again leaves the Pen off until you tap a dot.
+The Pen is only ever on while the Controls are showing. Hiding them with the Controls Button turns the Pen off and leaves the Ink as it is, so the next Drag with the Controls hidden always sets the time. Showing the Controls again leaves the Pen off until you tap a dot.
 
 The Pen and the Countdown don't affect each other. Reaching Finished leaves the Pen on and the Controls as they were, and writing while Finished leaves the 0 pulsing. With the Pen on, starting the next Countdown takes two steps:
 

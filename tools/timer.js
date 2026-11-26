@@ -12,7 +12,8 @@ const MINUTE = 60_000;
 const DRAG_FRACTION = 0.4;
 const DRAG_FRACTION_MINUTES = 25;
 const MAX_MINUTES = 99;
-// A touch that moves less than this (in any direction) is a Tap; anything further is a Drag.
+// With the Pen off, a touch that moves less than this (in any direction) is a Tap; anything
+// further is a Drag. With the Pen on there's no such split: every touch is a Stroke.
 const TAP_LIMIT_PX = 10;
 // A Stroke's width, in units of the screen's shorter side.
 const STROKE_WIDTH = 0.012;
@@ -27,9 +28,9 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 //   endsAt  when the Countdown reaches 0, or null when the Timer is idle. It stays set
 //           after that time passes (the Timer is Finished) until a Tap or Drag clears it.
 //   pausedLeft  time left when the Countdown was Paused, or null when not Paused
-//   touch   the finger currently down (a Tap until it moves far enough to be a Drag), or null.
-//           It remembers whether the Timer was running or Finished when the finger went down.
-//           While the Pen is on, it holds the Stroke in progress, which counts once it's a Drag.
+//   touch   the finger currently down, or null. With the Pen off it's a Tap until it moves far
+//           enough to be a Drag, and it remembers whether the Timer was running or Finished when
+//           the finger went down. With the Pen on it holds the Stroke in progress, from its first point.
 //   controlsShown  whether the Controls are showing (a Tap or the Controls Button shows or hides them)
 //   penColor  the name of the Pen's color, or null while the Pen is off. It's only ever set while
 //             the Controls are showing: hiding them turns the Pen off.
@@ -40,9 +41,10 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 // Finished: the Countdown has reached 0 and nobody has cleared it yet.
 const isFinished = (state) => state.endsAt !== null && state.now >= state.endsAt;
 const isRunning = (state) => state.endsAt !== null && !isFinished(state);
-// A Drag sets the Minutes Left, unless the Pen is on and it lays down a Stroke instead.
-const isWriting = (state) => Boolean(state.touch?.isDrag && state.touch.stroke);
-const isSettingTime = (state) => Boolean(state.touch?.isDrag) && !isWriting(state);
+// With the Pen on, every touch lays down a Stroke; with it off, a Drag sets the Minutes Left.
+// A Stroke never becomes a Drag, so the two never overlap.
+const isWriting = (state) => Boolean(state.touch?.stroke);
+const isSettingTime = (state) => Boolean(state.touch?.isDrag);
 // What the Controls offer is exactly what a press can do.
 const canClear = (state) => state.strokes.length > 0;
 const canUndo = (state) => canClear(state) || state.setAside !== null;
@@ -76,7 +78,7 @@ function timeLeft(state) {
 }
 
 // Whenever the Timer shows 0, a hint at the top says how to set it. It goes the moment a touch
-// becomes a Drag, and stays gone until that touch lifts. While the Pen is on a Drag writes
+// becomes a Drag, and stays gone until that touch lifts. While the Pen is on every touch writes
 // instead, so there's no hint then.
 // The words say "Swipe" because that's the owner's wording for people; in code it's a Drag.
 const HINT = 'Swipe up to set timer';
@@ -158,13 +160,13 @@ function extend(stroke, point) {
   return { ...stroke, points: [...stroke.points, point] };
 }
 
-// Follows the finger: decides Tap or Drag, and what number a Drag has reached
-// or, while the Pen is on, where the Stroke has reached.
+// Follows the finger: while the Pen is on, extends the Stroke however little it moved; otherwise
+// decides Tap or Drag, and what number a Drag has reached.
 function follow(touch, input) {
+  if (touch.stroke) return { ...touch, stroke: extend(touch.stroke, toInk(input)) };
   const { x, y } = input;
   const isDrag = touch.isDrag || Math.hypot(x - touch.startX, y - touch.startY) >= TAP_LIMIT_PX;
   if (!isDrag) return touch;
-  if (touch.stroke) return { ...touch, isDrag, stroke: extend(touch.stroke, toInk(input)) };
   const pxPerMinute = (DRAG_FRACTION * touch.shorterSide) / DRAG_FRACTION_MINUTES;
   const minutes = clamp(touch.fromMinutes + Math.trunc((touch.startY - y) / pxPerMinute), 0, MAX_MINUTES);
   return { ...touch, isDrag, minutes };
@@ -253,13 +255,14 @@ function respond(state, input) {
       if (!state.touch) return state;
       const { isDrag, minutes, fromMinutes, wasRunning, wasFinished, stroke } = follow(state.touch, input);
       const released = { ...state, touch: null };
+      // With the Pen on, every touch adds its Stroke, however short: one that didn't move is a
+      // dot, a Stroke with one point. Finishing a Stroke forgets whatever Ink a Clear set aside.
+      if (stroke) return { ...released, strokes: [...state.strokes, stroke], setAside: null };
       if (!isDrag) {
-        // A Tap clears Finished, or otherwise shows or hides the Controls (hiding them turns the Pen off).
+        // A Tap (only ever with the Pen off) clears Finished, or otherwise shows or hides the Controls.
         if (wasFinished) return { ...released, endsAt: null };
         return toggleControls(released);
       }
-      // Finishing a Stroke forgets whatever Ink a Clear set aside.
-      if (stroke) return { ...released, strokes: [...state.strokes, stroke], setAside: null };
       if (wasRunning && minutes === fromMinutes) return released;
       return { ...released, pausedLeft: null, endsAt: minutes > 0 ? input.at + minutes * MINUTE : null };
     }

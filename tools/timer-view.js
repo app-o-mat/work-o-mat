@@ -71,8 +71,16 @@ function mountInk(settledCanvas, latestCanvas) {
   }
 
   // Draws a Stroke: straight to the first midpoint between its points, curves through the
-  // midpoints after that, and straight to its last point.
+  // midpoints after that, and straight to its last point. A Stroke with one point is a dot: a
+  // filled circle one line width across, the same as the round end of a longer Stroke.
   function trace(context, { color, points }) {
+    if (points.length === 1) {
+      context.fillStyle = color;
+      context.beginPath();
+      context.arc(points[0].x, points[0].y, ink.width / 2, 0, 2 * Math.PI);
+      context.fill();
+      return;
+    }
     const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
     context.strokeStyle = color;
     context.lineWidth = ink.width;
