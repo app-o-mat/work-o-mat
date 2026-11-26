@@ -6,23 +6,36 @@ export function mountTimerView(root) {
   settled.className = latest.className = 'ink';
   const minutesLeft = document.createElement('div');
   minutesLeft.className = 'minutes-left';
-  const timeLeft = document.createElement('div');
-  timeLeft.className = 'time-left';
-  timeLeft.hidden = true;
-  root.replaceChildren(settled, latest, minutesLeft, timeLeft);
+  // The line at the top: the Time Left, or the hint. The view never asks for both at once.
+  const timeLeft = topLine('time-left');
+  const hint = topLine('hint');
+  root.replaceChildren(settled, latest, minutesLeft, timeLeft, hint);
   const drawInk = mountInk(settled, latest);
 
   return function render(view) {
     // The shell ticks four times a second, so text is only replaced when it changes.
     const minutes = String(view.minutesLeft);
     if (minutesLeft.textContent !== minutes) minutesLeft.textContent = minutes;
-    timeLeft.hidden = view.timeLeft === null;
-    if (view.timeLeft !== null && timeLeft.textContent !== view.timeLeft) timeLeft.textContent = view.timeLeft;
+    show(timeLeft, view.timeLeft);
+    show(hint, view.hint);
     minutesLeft.classList.toggle('finished', view.finished);
     minutesLeft.classList.toggle('paused', view.paused);
     minutesLeft.classList.toggle('small', view.small);
     drawInk(view.ink);
   };
+}
+
+function topLine(className) {
+  const line = document.createElement('div');
+  line.className = `top-line ${className}`;
+  line.hidden = true;
+  return line;
+}
+
+// Shows the text, or hides the element when it's null.
+function show(element, text) {
+  element.hidden = text === null;
+  if (text !== null && element.textContent !== text) element.textContent = text;
 }
 
 // Draws Ink on two full-screen canvases, sharp at the device's pixel ratio. Points come in units

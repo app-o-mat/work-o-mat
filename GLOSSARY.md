@@ -37,6 +37,10 @@ _Avoid_: time, duration, counter
 The time remaining as minutes and seconds (`MM:SS`, seconds rounded up), shown small at the top of the screen, beside the Minutes Left, while the Controls are showing during a Countdown or while Paused. While a Drag sets the time with the Controls showing, it shows the number being set as `MM:00`.
 _Avoid_: clock, seconds, timestamp
 
+**Hint**:
+The words "Swipe up to set timer", shown small at the top whenever the Minutes Left are 0 and the Pen is off, idle or Finished. It goes the moment a touch becomes a Drag. Its words say "Swipe" on purpose, as plain wording for people; everywhere else the gesture is a Drag.
+_Avoid_: tip, prompt, help, placeholder
+
 **Countdown**:
 The Timer when it's running towards zero. Letting go of a Drag above zero starts or restarts it, and Dragging during it changes the Minutes Left.
 _Avoid_: session, pomodoro, run

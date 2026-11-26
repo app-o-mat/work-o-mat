@@ -1020,3 +1020,66 @@ test('while the Time Left shows, the Minutes Left still show the whole number of
   assert.equal(timeLeft(at24m59), '24:59');
   assert.equal(minutesLeft(at24m59), 25);
 });
+
+// --- Hint ---
+
+const HINT = 'Swipe up to set timer';
+const hint = (state) => timer.view(state).hint;
+
+test('a new Timer shows the hint, and so does a Countdown that reaches 0, but not before', () => {
+  assert.equal(hint(timer.initialState()), HINT);
+  assert.equal(hint(play(running())), null);
+  assert.equal(hint(play(running(), tick(ENDS_AT - 1))), null, 'the Minutes Left show 1');
+  assert.equal(hint(play(running(), tick(ENDS_AT))), HINT, 'Finished');
+});
+
+test('a touch at 0 keeps the hint until it becomes a Drag, which hides it at once, even back at 0, until it lets go at 0', () => {
+  const fingerDown = play(touchStart(400, 600, 0));
+  assert.equal(hint(fingerDown), HINT, 'still a Tap');
+  const dragging = playFrom(fingerDown, touchMove(400, 588, 50)); // 12 px: a Drag that sets a minute
+  assert.equal(hint(dragging), null);
+  const backToZero = playFrom(dragging, touchMove(400, 600, 100));
+  assert.equal(minutesLeft(backToZero), 0);
+  assert.equal(hint(backToZero), null, 'not mid-Drag');
+  assert.equal(hint(playFrom(backToZero, touchEnd(400, 600, 150))), HINT, 'letting go at 0 starts nothing');
+  assert.equal(hint(play(drag({ toY: TWENTY_FIVE }))), null, 'a Drag that starts a Countdown leaves no hint');
+
+  const canceled = play(running(), drag({ fromY: 300, toY: 900, at: MINUTE }));
+  assert.equal(hint(canceled), HINT, 'letting go at 0 cancels the Countdown');
+  const finishedThenDragging = play(running(), tick(ENDS_AT), touchStart(400, 600, ENDS_AT + MINUTE), touchMove(400, 620, ENDS_AT + MINUTE + 50));
+  assert.equal(hint(finishedThenDragging), null, 'a Drag while Finished hides it too');
+});
+
+test('no hint at 0 while the Pen is on, and it comes back when Stop turns the Pen off', () => {
+  assert.equal(hint(play(penOn())), null);
+  assert.equal(hint(play(penOn(), press('stop', 500))), HINT);
+  const finishedWithPenOn = play(running(), penOn(MINUTE), tick(ENDS_AT));
+  assert.equal(finished(finishedWithPenOn), true);
+  assert.equal(hint(finishedWithPenOn), null, 'not while Finished with the Pen on either');
+});
+
+test('a Tap that clears Finished keeps the hint, and showing or hiding the Controls at 0 never changes it', () => {
+  const cleared = play(running(), tick(ENDS_AT), tap(ENDS_AT + MINUTE));
+  assert.equal(finished(cleared), false);
+  assert.equal(hint(cleared), HINT);
+  assert.equal(hint(play(tap(0))), HINT, 'Controls showing');
+  assert.equal(hint(play(tap(0), tap(MINUTE))), HINT, 'Controls hidden again');
+});
+
+test('no hint during a Countdown or while Paused, not even in its last second', () => {
+  assert.equal(hint(play(running(), tap(MINUTE))), null);
+  assert.equal(hint(play(running(), tick(ENDS_AT - 400))), null, 'the Minutes Left still show 1');
+  const pausedTimer = play(running(), press('pause', ENDS_AT - 400));
+  assert.equal(minutesLeft(pausedTimer), 1);
+  assert.equal(hint(pausedTimer), null);
+});
+
+test('a Timer restored at 0, idle or Finished, shows the hint', () => {
+  const at = 10 * MINUTE;
+  assert.equal(hint(timer.restore(null, at)), HINT, 'nothing saved: the first run');
+  assert.equal(hint(timer.restore(timer.saveable(play(tap(0))), at)), HINT, 'idle');
+  const ranOut = timer.restore(timer.saveable(play(running())), ENDS_AT + MINUTE);
+  assert.equal(finished(ranOut), true);
+  assert.equal(hint(ranOut), HINT, 'ran out while the app was closed');
+  assert.equal(hint(timer.restore(timer.saveable(play(running())), MINUTE)), null, 'still counting');
+});

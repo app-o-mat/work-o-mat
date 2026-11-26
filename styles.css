@@ -69,12 +69,11 @@ body {
 }
 
 /*
-  Time Left: small, centered at the top, beside the Minutes Left rather than in place of them.
-  It mirrors the Controls strip: 12px inside the top safe area, centered in a 56px row, dim
-  like the Controls' icons. 40px gives digits about as tall as the icons (28px). Its size never
-  changes, and it lets touches through to the Timer.
+  The line at the top, which holds the Time Left or the hint. It mirrors the Controls strip:
+  12px inside the top safe area, centered in a 56px row, dim like the Controls' icons. Its size
+  never changes, it holds still, and it lets touches through to the Timer.
 */
-.time-left {
+.top-line {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 12px);
   left: env(safe-area-inset-left);
@@ -83,17 +82,28 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  font-size: 40px;
   line-height: 1;
   opacity: 0.45;
   pointer-events: none;
 }
 
-.time-left[hidden] {
+.top-line[hidden] {
   display: none;
+}
+
+/* Time Left: small, beside the Minutes Left. 40px gives digits about as tall as the icons (28px). */
+.time-left {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 40px;
+}
+
+/* The hint at 0: a short line of words, in the system font. */
+.hint {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 20px;
+  white-space: nowrap;
 }
 
 /* Finished: the 0 pulses slowly and gently until a Tap clears it. */

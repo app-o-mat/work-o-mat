@@ -74,6 +74,14 @@ function timeLeft(state) {
   return null;
 }
 
+// Whenever the Timer shows 0, a hint at the top says how to set it. It goes the moment a touch
+// becomes a Drag, and stays gone until that touch lifts. While the Pen is on a Drag writes
+// instead, so there's no hint then.
+// The words say "Swipe" because that's the owner's wording for people; in code it's a Drag.
+const HINT = 'Swipe up to set timer';
+const showsHint = (state) => minutesLeft(state) === 0 && state.penColor === null && !state.touch?.isDrag;
+const hint = (state) => (showsHint(state) ? HINT : null);
+
 // Saved state is trusted only if it's something this Timer could have produced at `now`.
 // The Countdown and the Ink are checked separately, so bad data in one doesn't lose the other.
 
@@ -188,7 +196,7 @@ export const timer = {
 
   step(previous, input) {
     const next = respond({ ...previous, now: input.at }, input);
-    // The Controls hide while the Timer is Finished, so the pulsing 0 is alone on the screen.
+    // The Controls hide while the Timer is Finished, leaving the pulsing 0 with only the hint.
     return next.controlsShown && isFinished(next) ? { ...next, controlsShown: false } : next;
   },
 
@@ -196,6 +204,7 @@ export const timer = {
     return {
       minutesLeft: minutesLeft(state),
       timeLeft: timeLeft(state),
+      hint: hint(state),
       finished: isFinished(state) && !isSettingTime(state),
       paused: state.pausedLeft !== null && !isSettingTime(state),
       small: makesRoomForInk(state),
