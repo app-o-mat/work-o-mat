@@ -92,6 +92,13 @@ root.addEventListener('pointerup', (event) => {
   activePointer = null;
   apply(touchInput('touchEnd', event));
 });
+// With Scribble on (iPadOS turns Apple Pencil handwriting into text), the system claims some fast
+// Pencil touches before they reach the page, so those Strokes never start. Canceling the touch
+// events tells it the Tool handles every touch itself. Pointer events still arrive, and the
+// Controls' buttons sit outside the Tool, so their clicks are unaffected.
+const keepTouch = (event) => event.preventDefault();
+root.addEventListener('touchstart', keepTouch, { passive: false });
+root.addEventListener('touchmove', keepTouch, { passive: false });
 // The system took the touch (an edge swipe, a notification) or it went missing: drop it.
 function cancelTouch() {
   if (activePointer === null) return;
