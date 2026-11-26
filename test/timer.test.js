@@ -692,6 +692,58 @@ test('with the Pen off again, a Drag while Finished still starts a new Countdown
   assert.equal(minutesLeft(timer.step(restarted, tick(ENDS_AT + MINUTE + 120 + 5 * MINUTE))), 20);
 });
 
+// --- The Minutes Left shrink while writing ---
+
+const small = (state) => timer.view(state).small;
+
+test('a new Timer shows the Minutes Left at the usual size, during a Countdown too', () => {
+  assert.equal(small(timer.initialState()), false);
+  assert.equal(small(play(running())), false);
+  assert.equal(small(play(running(), tap(MINUTE))), false, 'showing the Controls changes nothing');
+});
+
+test('tapping a color dot makes the Minutes Left small straight away, and Stop with no Ink makes them big again', () => {
+  assert.equal(small(play(penOn())), true, 'before any Stroke');
+  assert.equal(small(play(running(), penOn(MINUTE))), true, 'during a Countdown too');
+  assert.equal(small(play(penOn(), press('red', 500))), true, 'switching color keeps them small');
+  assert.equal(small(play(penOn(), press('stop', 500))), false);
+});
+
+test('after a Stroke, Stop leaves the Minutes Left small while the Ink is showing', () => {
+  assert.equal(small(play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), press('stop', 2000))), true);
+  const canceled = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000, hold: true }), { type: 'touchCancel', at: 1500 });
+  assert.equal(small(playFrom(canceled, press('stop', 2000))), false, 'a dropped Stroke leaves no Ink');
+});
+
+test('Clear with the Pen on leaves the Minutes Left small, and with the Pen off makes them big', () => {
+  const written = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }));
+  assert.equal(small(playFrom(written, press('clear', 2000))), true, 'the Pen is still on');
+  assert.equal(small(playFrom(written, press('clear', 2000), press('stop', 3000))), false, 'Clear, then Stop');
+  assert.equal(small(playFrom(written, press('stop', 2000), press('clear', 3000))), false, 'Stop, then Clear');
+});
+
+test('Undo of the last Stroke with the Pen off makes the Minutes Left big, and Undo after a Clear makes them small again', () => {
+  const written = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000 }), press('stop', 3000));
+  const once = playFrom(written, press('undo', 4000));
+  assert.equal(small(once), true, 'a Stroke is still showing');
+  assert.equal(small(playFrom(once, press('undo', 5000))), false);
+
+  const cleared = playFrom(written, press('clear', 4000));
+  assert.equal(small(cleared), false, 'Ink set aside by a Clear is not showing');
+  assert.equal(small(playFrom(cleared, press('undo', 5000))), true, 'it is showing again');
+});
+
+test('Paused and Finished are reported the same whether the Minutes Left are small or not', () => {
+  const pausedSmall = play(runningWithPen(), press('pause', 5 * MINUTE));
+  assert.deepEqual([small(pausedSmall), paused(pausedSmall), finished(pausedSmall)], [true, true, false]);
+  const pausedBig = play(running(), press('pause', 5 * MINUTE));
+  assert.deepEqual([small(pausedBig), paused(pausedBig), finished(pausedBig)], [false, true, false]);
+  const finishedSmall = play(finishedWithPen());
+  assert.deepEqual([small(finishedSmall), paused(finishedSmall), finished(finishedSmall)], [true, false, true]);
+  const finishedBig = play(running(), tick(ENDS_AT));
+  assert.deepEqual([small(finishedBig), paused(finishedBig), finished(finishedBig)], [false, false, true]);
+});
+
 // --- Saving and restoring ---
 
 // What the shell does: save what the Timer says is worth keeping, as JSON, and restore it on launch.
@@ -812,6 +864,13 @@ test('an invalid Countdown or Paused value restores as a fresh Timer, and valid 
     assert.deepEqual(view.controls.buttons, [...dots(), 'undo'], `for ${JSON.stringify(timerFields)}`);
     assert.deepEqual(strokes(timer.step(reopened, press('undo', 11 * MINUTE))), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }], `for ${JSON.stringify(timerFields)}`);
   }
+});
+
+test('after the app reopens, the Minutes Left are small exactly when saved Ink came back', () => {
+  assert.equal(small(reopen(play(penOn()), 10 * MINUTE)), false, 'the Pen is off, and there is no Ink');
+  assert.equal(small(reopen(play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 })), 10 * MINUTE)), true);
+  const cleared = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), press('clear', 2000));
+  assert.equal(small(reopen(cleared, 10 * MINUTE)), false, 'Ink set aside by a Clear is not showing');
 });
 
 test('the Pen is off after the app reopens, and a Stroke in progress when it closed is gone', () => {

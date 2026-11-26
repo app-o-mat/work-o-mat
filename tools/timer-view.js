@@ -13,6 +13,7 @@ export function mountTimerView(root) {
     minutesLeft.textContent = String(view.minutesLeft);
     minutesLeft.classList.toggle('finished', view.finished);
     minutesLeft.classList.toggle('paused', view.paused);
+    minutesLeft.classList.toggle('small', view.small);
     drawInk(view.ink);
   };
 }

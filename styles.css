@@ -57,6 +57,17 @@ body {
   letter-spacing: -0.02em;
 }
 
+/*
+  Small, while the Pen is on or there's Ink: "99" fits inside the center square of a
+  tic-tac-toe board over the screen (a third of its width by a third of its height),
+  filling it about as much as the usual size fills the screen. 43vh gives digits about
+  30vh tall, and 25vw makes "99" (1.2em) about 30vw wide. Only the size changes, at once:
+  the number stays centered, and Paused and Finished apply as usual.
+*/
+.minutes-left.small {
+  font-size: min(43vh, 25vw);
+}
+
 /* Finished: the 0 pulses slowly and gently until a Tap clears it. */
 .minutes-left.finished {
   animation: finished-pulse 3s ease-in-out infinite;

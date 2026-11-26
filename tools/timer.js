@@ -45,6 +45,9 @@ const isSettingTime = (state) => Boolean(state.touch?.isDrag) && !isWriting(stat
 // What the Controls offer is exactly what a press can do.
 const canClear = (state) => state.strokes.length > 0;
 const canUndo = (state) => canClear(state) || state.setAside !== null;
+// The Minutes Left shrink to the center square to make room for writing: while the Pen is on or
+// any Ink is showing. Ink set aside by a Clear isn't showing, so it doesn't count.
+const makesRoomForInk = (state) => state.penColor !== null || state.strokes.length > 0;
 
 function minutesLeft(state) {
   if (isSettingTime(state)) return state.touch.minutes;
@@ -176,6 +179,7 @@ export const timer = {
       minutesLeft: minutesLeft(state),
       finished: isFinished(state) && !isSettingTime(state),
       paused: state.pausedLeft !== null && !isSettingTime(state),
+      small: makesRoomForInk(state),
       controls: { shown: state.controlsShown, buttons: buttonsFor(state) },
       ink: { width: STROKE_WIDTH, strokes: strokesToDraw(state) },
       keepAwake: isRunning(state),
