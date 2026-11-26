@@ -76,6 +76,7 @@ function buttonsFor(state) {
     buttons.push({ name, color: value, label, selected: name === state.penColor });
   }
   if (state.penColor !== null) buttons.push('stop');
+  if (state.strokes.length > 0) buttons.push('undo');
   return buttons;
 }
 
@@ -192,6 +193,8 @@ function respond(state, input) {
       }
       if (Object.hasOwn(COLORS, input.button)) return { ...state, penColor: input.button };
       if (input.button === 'stop') return { ...state, penColor: null };
+      // Undo removes the latest Stroke, whether or not the Pen is on. There's no redo.
+      if (input.button === 'undo') return { ...state, strokes: state.strokes.slice(0, -1) };
       return state;
     case 'touchCancel':
       return { ...state, touch: null };

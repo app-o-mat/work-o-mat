@@ -438,6 +438,65 @@ test('with the Pen on, a Stroke never changes the Minutes Left or the Countdown'
   assert.equal(finished(timer.step(written, tick(ENDS_AT))), true, 'the Countdown ends when it always would');
 });
 
+// Three different Strokes, so tests can tell which one Undo removed.
+const DOWN = [[410, 590], [410, 672]];
+const DOWN_INK = [{ x: 0, y: 0 }, { x: 0, y: 0.1 }];
+const LEFT = [[410, 590], [328, 590]];
+const LEFT_INK = [{ x: 0, y: 0 }, { x: -0.1, y: 0 }];
+
+test('Undo removes Strokes one at a time, newest first, until none are left', () => {
+  const written = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000 }), stroke(LEFT, { at: 3000 }));
+  assert.deepEqual(controls(written).buttons, [...dots('light'), 'stop', 'undo']);
+
+  const once = playFrom(written, press('undo', 4000));
+  assert.deepEqual(strokes(once), [
+    { color: LIGHT, points: RIGHT_THEN_DOWN_INK },
+    { color: LIGHT, points: DOWN_INK },
+  ]);
+  const twice = playFrom(once, press('undo', 5000));
+  assert.deepEqual(strokes(twice), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }]);
+  assert.deepEqual(controls(twice).buttons, [...dots('light'), 'stop', 'undo'], 'still offered while a Stroke is left');
+
+  const empty = playFrom(twice, press('undo', 6000));
+  assert.deepEqual(strokes(empty), []);
+  assert.deepEqual(controls(empty).buttons, [...dots('light'), 'stop'], 'not offered once nothing is left');
+});
+
+test('Undo is not offered when there is no Ink, and pressing it then changes nothing', () => {
+  assert.deepEqual(controls(play(tap(0))).buttons, dots(), 'idle, Pen off');
+  assert.deepEqual(controls(play(penOn())).buttons, [...dots('light'), 'stop'], 'Pen on, nothing written yet');
+  for (const before of [play(tap(0)), play(penOn()), play(running(), penOn(MINUTE))]) {
+    const at = before.now + 1000;
+    assert.deepEqual(timer.view(playFrom(before, press('undo', at))), timer.view(playFrom(before, tick(at))));
+  }
+});
+
+test('Undo works with the Pen off, and leaves the Pen and the Minutes Left alone', () => {
+  const written = play(running(), penOn(MINUTE), stroke(RIGHT_THEN_DOWN, { at: 2 * MINUTE }), stroke(DOWN, { at: 3 * MINUTE }));
+  const penOff = playFrom(written, press('stop', 4 * MINUTE));
+  assert.deepEqual(controls(penOff).buttons, ['pause', ...dots(), 'undo'], 'offered with the Pen off');
+
+  const undone = playFrom(penOff, press('undo', 5 * MINUTE));
+  assert.deepEqual(strokes(undone), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }]);
+  assert.deepEqual(controls(undone).buttons, ['pause', ...dots(), 'undo'], 'the Pen stays off');
+  assert.equal(minutesLeft(undone), 21, 'the Countdown keeps going');
+
+  const penStillOn = playFrom(written, press('undo', 4 * MINUTE));
+  assert.deepEqual(controls(penStillOn).buttons, ['pause', ...dots('light'), 'stop', 'undo'], 'the Pen stays on');
+  assert.equal(minutesLeft(penStillOn), 22);
+});
+
+test('Undo is ignored while a finger is on the Timer', () => {
+  const written = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }));
+  const writing = playFrom(written, stroke(DOWN, { at: 2000, hold: true }), press('undo', 2500));
+  assert.deepEqual(strokes(writing), [
+    { color: LIGHT, points: RIGHT_THEN_DOWN_INK },
+    { color: LIGHT, points: DOWN_INK },
+  ], 'while writing');
+  const holding = playFrom(written, press('stop', 2000), touchStart(400, 600, 3000), press('undo', 3050));
+  assert.deepEqual(strokes(holding), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }], 'with the Pen off');
+});
+
 // --- Saving and restoring ---
 
 // What the shell does: save what the Timer says is worth keeping, as JSON, and restore it on launch.
