@@ -629,6 +629,91 @@ test('what is saved changes only when the Timer does, not as time passes or a fi
   assert.notDeepEqual(timer.saveable(play(running(), press('pause', MINUTE))), timer.saveable(counting));
 });
 
+test('Ink comes back after restoring, with its colors and points, and Undo still removes it one Stroke at a time', () => {
+  const written = play(tap(0), press('red', 200), stroke(RIGHT_THEN_DOWN, { at: 1000 }), press('gray', 2000), stroke(DOWN, { at: 3000 }));
+  const reopened = reopen(written, 10 * MINUTE);
+  assert.deepEqual(strokes(reopened), [
+    { color: RED, points: RIGHT_THEN_DOWN_INK },
+    { color: GRAY, points: DOWN_INK },
+  ]);
+  const once = timer.step(reopened, press('undo', 11 * MINUTE));
+  assert.deepEqual(strokes(once), [{ color: RED, points: RIGHT_THEN_DOWN_INK }]);
+  assert.deepEqual(strokes(timer.step(once, press('undo', 12 * MINUTE))), []);
+});
+
+test('invalid saved Ink restores as no Ink, and the Countdown is still restored', () => {
+  const countdown = { endsAt: ENDS_AT, pausedLeft: null, controlsShown: false }; // a 25-minute Countdown
+  const good = { color: 'light', points: [{ x: 0, y: 0 }, { x: 0.1, y: 0 }] };
+  for (const ink of [
+    {}, // saved before Ink existed
+    { strokes: 'lots', setAside: null },
+    { strokes: [good], setAside: 'some' },
+    { strokes: [null], setAside: null },
+    { strokes: [{ ...good, color: 'purple' }], setAside: null },
+    { strokes: [{ ...good, color: 'toString' }], setAside: null },
+    { strokes: [{ color: 'light' }], setAside: null },
+    { strokes: [{ color: 'light', points: [] }], setAside: null },
+    { strokes: [{ color: 'light', points: [{ x: 0, y: 'up' }] }], setAside: null },
+    { strokes: [{ color: 'light', points: [null] }], setAside: null },
+    { strokes: [good], setAside: [{ ...good, points: 'none' }] },
+    { strokes: [], setAside: [] }, // a Clear never sets aside nothing
+    { strokes: [good], setAside: [good] }, // a new Stroke forgets the Ink set aside
+  ]) {
+    const reopened = timer.restore({ ...countdown, ...ink }, 10 * MINUTE);
+    assert.deepEqual(strokes(reopened), [], `for ${JSON.stringify(ink)}`);
+    assert.deepEqual(controls(reopened).buttons, ['pause', ...dots()], `nothing to undo for ${JSON.stringify(ink)}`);
+    assert.equal(minutesLeft(reopened), 16, `for ${JSON.stringify(ink)}`); // 15m 120ms left
+  }
+});
+
+test('an invalid Countdown or Paused value restores as a fresh Timer, and valid Ink is kept', () => {
+  const ink = saved(play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000 }), press('undo', 3000), press('clear', 4000)));
+  for (const timerFields of [
+    { endsAt: 'soon' },
+    { pausedLeft: -3 },
+    { endsAt: 200 * MINUTE },
+    { endsAt: 20 * MINUTE, pausedLeft: MINUTE },
+    { controlsShown: 'yes' },
+  ]) {
+    const reopened = timer.restore({ ...ink, ...timerFields }, 10 * MINUTE);
+    const view = timer.view(reopened);
+    assert.equal(view.minutesLeft, 0, `for ${JSON.stringify(timerFields)}`);
+    assert.equal(view.paused, false, `for ${JSON.stringify(timerFields)}`);
+    assert.equal(view.finished, false, `for ${JSON.stringify(timerFields)}`);
+    assert.deepEqual(view.controls.buttons, [...dots(), 'undo'], `for ${JSON.stringify(timerFields)}`);
+    assert.deepEqual(strokes(timer.step(reopened, press('undo', 11 * MINUTE))), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }], `for ${JSON.stringify(timerFields)}`);
+  }
+});
+
+test('the Pen is off after the app reopens, and a Stroke in progress when it closed is gone', () => {
+  const writing = play(tap(0), press('red', 200), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000, hold: true }));
+  const reopened = reopen(writing, 10 * MINUTE);
+  assert.deepEqual(strokes(reopened), [{ color: RED, points: RIGHT_THEN_DOWN_INK }]);
+  assert.deepEqual(controls(reopened).buttons, [...dots(), 'undo', 'clear']);
+  const dragged = playFrom(reopened, drag({ toY: TWENTY_FIVE, at: 11 * MINUTE }));
+  assert.equal(minutesLeft(dragged), 25, 'a Drag sets the time again');
+  assert.equal(strokes(dragged).length, 1);
+});
+
+test('what is saved changes once per Stroke, when it is finished, not while it is drawn', () => {
+  const ready = play(penOn());
+  const drawing = playFrom(ready, stroke([[410, 590], [492, 590], [492, 672], [574, 672]], { hold: true }));
+  assert.deepEqual(timer.saveable(drawing), timer.saveable(ready));
+  const finished = timer.step(drawing, touchEnd(574, 672, 1500));
+  assert.notDeepEqual(timer.saveable(finished), timer.saveable(ready));
+});
+
+test('Ink set aside by a Clear before the app closed can still be brought back by Undo', () => {
+  const cleared = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000 }), press('clear', 3000));
+  const reopened = reopen(cleared, 10 * MINUTE);
+  assert.deepEqual(strokes(reopened), []);
+  assert.deepEqual(controls(reopened).buttons, [...dots(), 'undo']);
+  assert.deepEqual(strokes(timer.step(reopened, press('undo', 11 * MINUTE))), [
+    { color: LIGHT, points: RIGHT_THEN_DOWN_INK },
+    { color: LIGHT, points: DOWN_INK },
+  ]);
+});
+
 // --- Keeping the screen awake ---
 
 const keepAwake = (state) => timer.view(state).keepAwake;

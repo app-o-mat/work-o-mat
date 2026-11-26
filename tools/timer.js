@@ -53,10 +53,11 @@ function minutesLeft(state) {
   return Math.max(0, Math.ceil((state.endsAt - state.now) / MINUTE));
 }
 
-// Saved state is trusted only if it's something this Timer could have produced at `now`:
-// at most one of endsAt/pausedLeft, and never more than MAX_MINUTES left.
-function isValidSaved(saved, now) {
-  if (typeof saved !== 'object' || saved === null) return false;
+// Saved state is trusted only if it's something this Timer could have produced at `now`.
+// The Countdown and the Ink are checked separately, so bad data in one doesn't lose the other.
+
+// The Countdown: at most one of endsAt/pausedLeft, and never more than MAX_MINUTES left.
+function isValidSavedCountdown(saved, now) {
   const { endsAt, pausedLeft, controlsShown } = saved;
   const longest = MAX_MINUTES * MINUTE;
   const validEnd = endsAt === null || (Number.isFinite(endsAt) && endsAt - now <= longest);
@@ -70,6 +71,23 @@ const COLORS = {
   red: { value: '#e8898a', label: 'Write in red' },
   gray: { value: '#7d8796', label: 'Write in gray' },
 };
+
+// The Ink: a list of Strokes, each in one of the Pen's colors with at least one point, and the
+// Ink set aside by a Clear. A Clear never sets aside nothing, and a new Stroke forgets what it set
+// aside, so set-aside Ink is either none or a non-empty list with no Strokes beside it.
+const isObject = (value) => typeof value === 'object' && value !== null;
+const isValidPoint = (point) => isObject(point) && Number.isFinite(point.x) && Number.isFinite(point.y);
+const isValidStroke = (stroke) =>
+  isObject(stroke) &&
+  Object.hasOwn(COLORS, stroke.color) &&
+  Array.isArray(stroke.points) &&
+  stroke.points.length > 0 &&
+  stroke.points.every(isValidPoint);
+const isValidInk = (strokes) => Array.isArray(strokes) && strokes.every(isValidStroke);
+function isValidSavedInk({ strokes, setAside }) {
+  if (!isValidInk(strokes)) return false;
+  return setAside === null || (isValidInk(setAside) && setAside.length > 0 && strokes.length === 0);
+}
 
 // The Controls' buttons for the Timer as it is now, in order.
 function buttonsFor(state) {
@@ -133,14 +151,18 @@ export const timer = {
   },
 
   saveable(state) {
-    const { endsAt, pausedLeft, controlsShown } = state;
-    return { endsAt, pausedLeft, controlsShown };
+    const { endsAt, pausedLeft, controlsShown, strokes, setAside } = state;
+    return { endsAt, pausedLeft, controlsShown, strokes, setAside };
   },
 
+  // The Pen and any touch always start fresh, so after a restart the Pen is off.
   restore(saved, now) {
-    if (!isValidSaved(saved, now)) return { ...timer.initialState(), now };
-    const { endsAt, pausedLeft, controlsShown } = saved;
-    return timer.step({ ...timer.initialState(), endsAt, pausedLeft, controlsShown }, { type: 'visible', at: now });
+    const fresh = { ...timer.initialState(), now };
+    if (!isObject(saved)) return fresh;
+    const { endsAt, pausedLeft, controlsShown, strokes, setAside } = saved;
+    const countdown = isValidSavedCountdown(saved, now) ? { endsAt, pausedLeft, controlsShown } : {};
+    const ink = isValidSavedInk(saved) ? { strokes, setAside } : {};
+    return timer.step({ ...fresh, ...countdown, ...ink }, { type: 'visible', at: now });
   },
 
   step(previous, input) {
