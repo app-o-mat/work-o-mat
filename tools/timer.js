@@ -38,6 +38,7 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 //            Points are relative to the screen's center, in units of its shorter side.
 //   setAside  the Strokes the latest Clear set aside, which an Undo can bring back, or null
 
+const isPenOn = (state) => state.penColor !== null;
 // Finished: the Countdown has reached 0 and nobody has cleared it yet.
 const isFinished = (state) => state.endsAt !== null && state.now >= state.endsAt;
 const isRunning = (state) => state.endsAt !== null && !isFinished(state);
@@ -50,7 +51,7 @@ const canClear = (state) => state.strokes.length > 0;
 const canUndo = (state) => canClear(state) || state.setAside !== null;
 // The Minutes Left shrink to the center square to make room for writing: while the Pen is on or
 // any Ink is showing. Ink set aside by a Clear isn't showing, so it doesn't count.
-const makesRoomForInk = (state) => state.penColor !== null || state.strokes.length > 0;
+const makesRoomForInk = (state) => isPenOn(state) || state.strokes.length > 0;
 
 function minutesLeft(state) {
   if (isSettingTime(state)) return state.touch.minutes;
@@ -67,9 +68,10 @@ function formatTimeLeft(ms) {
   return `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
 }
 
-// The Time Left shows small at the top, beside the Minutes Left, while the Controls are showing.
+// The Time Left shows small at the top, beside the Minutes Left, while the Controls are showing,
+// unless the Pen Label has the top line.
 function timeLeft(state) {
-  if (!state.controlsShown) return null;
+  if (!state.controlsShown || isPenOn(state)) return null;
   // While a Drag sets the time it shows whole minutes, so the format doesn't jump mid-gesture.
   if (isSettingTime(state)) return formatTimeLeft(state.touch.minutes * MINUTE);
   if (isRunning(state)) return formatTimeLeft(state.endsAt - state.now);
@@ -77,12 +79,19 @@ function timeLeft(state) {
   return null;
 }
 
+// The top line holds one thing at a time: the Pen Label, the Time Left or the Hint.
+
+// While the Pen is on, the Pen Label says so at the top, so it's clear a touch will write. It
+// takes the place of the Time Left, and goes the moment the Pen turns off.
+const PEN_LABEL = 'Inking';
+const penLabel = (state) => (isPenOn(state) ? PEN_LABEL : null);
+
 // Whenever the Timer shows 0, a hint at the top says how to set it. It goes the moment a touch
 // becomes a Drag, and stays gone until that touch lifts. While the Pen is on every touch writes
-// instead, so there's no hint then.
+// instead, so there's no Hint then: the Pen Label has the top line.
 // The words say "Swipe" because that's the owner's wording for people; in code it's a Drag.
 const HINT = 'Swipe up to set timer';
-const showsHint = (state) => minutesLeft(state) === 0 && state.penColor === null && !state.touch?.isDrag;
+const showsHint = (state) => minutesLeft(state) === 0 && !isPenOn(state) && !state.touch?.isDrag;
 const hint = (state) => (showsHint(state) ? HINT : null);
 
 // Saved state is trusted only if it's something this Timer could have produced at `now`.
@@ -217,6 +226,7 @@ export const timer = {
   view(state) {
     return {
       minutesLeft: minutesLeft(state),
+      penLabel: penLabel(state),
       timeLeft: timeLeft(state),
       hint: hint(state),
       finished: isFinished(state) && !isSettingTime(state),
@@ -244,7 +254,7 @@ function respond(state, input) {
         wasRunning: isRunning(state),
         wasFinished: isFinished(state),
         // It starts where the finger went down, so the start of each letter isn't cut off.
-        stroke: state.penColor === null ? null : { color: state.penColor, points: [toInk(input)] },
+        stroke: !isPenOn(state) ? null : { color: state.penColor, points: [toInk(input)] },
       };
       return { ...state, touch };
     }

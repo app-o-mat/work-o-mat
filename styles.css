@@ -69,9 +69,9 @@ body {
 }
 
 /*
-  The line at the top, which holds the Time Left or the hint. It mirrors the Controls strip:
-  12px inside the top safe area, centered in a 72px row, dim like the Controls' icons. Its size
-  never changes, it holds still, and it lets touches through to the Timer.
+  The line at the top, which holds the Pen Label, the Time Left or the Hint. It mirrors the
+  Controls strip: 12px inside the top safe area, centered in a 72px row, dim like the Controls'
+  icons. Its size never changes, it holds still, and it lets touches through to the Timer.
 */
 .top-line {
   position: fixed;
@@ -99,8 +99,9 @@ body {
   font-size: 40px;
 }
 
-/* The hint at 0: a short line of words, in the system font. */
-.hint {
+/* The Hint at 0, and the Pen Label: a short line of words, in the system font. */
+.hint,
+.pen-label {
   font-family: system-ui, -apple-system, sans-serif;
   font-size: 20px;
   white-space: nowrap;

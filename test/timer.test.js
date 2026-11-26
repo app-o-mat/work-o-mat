@@ -1184,20 +1184,69 @@ test('reaching Finished with the Controls showing leaves them showing, but the T
   assert.equal(timeLeft(playFrom(finishedTimer, tap(ENDS_AT + MINUTE))), null, 'a Tap only clears Finished');
 });
 
-test('the Time Left shows the same with the Pen on, and leaves the Pen, the Ink and the small Minutes Left alone', () => {
+test('with the Pen on the Pen Label takes the place of the Time Left, which comes back with the Pen off', () => {
   const penOnRunning = play(running(), penOn(MINUTE)); // the Controls show from MINUTE + 120
-  assert.equal(timeLeft(penOnRunning), '24:00');
+  assert.equal(timeLeft(penOnRunning), null);
+  assert.equal(penLabel(penOnRunning), PEN_LABEL);
   assert.equal(small(penOnRunning), true);
   assert.equal(small(play(running(), tap(MINUTE))), false, 'the Minutes Left are big with the Pen off and no Ink');
 
   const written = playFrom(penOnRunning, stroke(RIGHT_THEN_DOWN, { at: 2 * MINUTE }));
-  assert.equal(timeLeft(written), '23:00', 'a Stroke never changes it'); // finished at 2m 0.3s: 22m 59.82s left
+  assert.equal(timeLeft(written), null, 'not while writing either');
   assert.deepEqual(strokes(written), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }]);
   assert.deepEqual(controls(written).buttons, showing('pause', ...dots('light'), 'undo', 'clear'));
 
   const penOffWithInk = playFrom(written, press('light', 3 * MINUTE));
-  assert.equal(timeLeft(penOffWithInk), '22:01'); // 22m 0.12s left
+  assert.equal(timeLeft(penOffWithInk), '22:01', 'the ringed dot brings the Time Left back'); // 22m 0.12s left
+  assert.equal(penLabel(penOffWithInk), null);
   assert.equal(small(penOffWithInk), true, 'Ink showing keeps the Minutes Left small');
+});
+
+// --- The Pen Label ---
+
+const PEN_LABEL = 'Inking';
+const penLabel = (state) => timer.view(state).penLabel;
+// The top line holds at most one thing: the Pen Label, the Time Left or the Hint.
+const topLine = (state) => {
+  const { penLabel, timeLeft, hint } = timer.view(state);
+  const shown = [penLabel, timeLeft, hint].filter((text) => text !== null);
+  assert.ok(shown.length <= 1, `the top line asks for one thing at most, not ${shown.join(' and ')}`);
+  return shown[0] ?? null;
+};
+
+test('a new Timer has no Pen Label, and the Pen Label shows "Inking" while the Pen is on, idle, running, Paused or Finished', () => {
+  assert.equal(penLabel(timer.initialState()), null);
+  assert.equal(topLine(play(penOn())), PEN_LABEL, 'idle at 0: in place of the Hint');
+  assert.equal(topLine(play(runningWithPen())), PEN_LABEL, 'during a Countdown: in place of the Time Left');
+  assert.equal(topLine(play(running(), press('controls', MINUTE), press('pause', 2 * MINUTE), press('red', 3 * MINUTE))), PEN_LABEL, 'while Paused');
+  assert.equal(topLine(play(finishedWithPen())), PEN_LABEL, 'while Finished');
+});
+
+test('the Pen Label stays while writing, from finger down to lift, and through Undo and Clear', () => {
+  const pen = play(runningWithPen());
+  assert.equal(topLine(playFrom(pen, touchStart(410, 590, 2 * MINUTE))), PEN_LABEL, 'finger down');
+  assert.equal(topLine(playFrom(pen, stroke(RIGHT_THEN_DOWN, { at: 2 * MINUTE, hold: true }))), PEN_LABEL, 'mid-Stroke');
+  const written = playFrom(pen, stroke(RIGHT_THEN_DOWN, { at: 2 * MINUTE }), stroke(DOT, { at: 3 * MINUTE }));
+  assert.equal(topLine(written), PEN_LABEL, 'after Strokes and dots');
+  assert.equal(topLine(playFrom(written, press('undo', 4 * MINUTE), press('clear', 5 * MINUTE))), PEN_LABEL, 'after Undo and Clear');
+});
+
+test('the Pen Label goes the moment the Pen turns off, by the ringed dot or the Controls Button', () => {
+  const pen = play(runningWithPen()); // ends at ENDS_AT
+  assert.equal(topLine(playFrom(pen, press('light', 2 * MINUTE))), '23:01', 'the ringed dot: the Time Left comes back'); // 23m 0.12s left, seconds rounded up
+  assert.equal(topLine(playFrom(pen, press('controls', 2 * MINUTE))), null, 'the Controls Button: the Controls are hidden, so no Time Left');
+  const paused = play(running(), press('controls', MINUTE), press('pause', 5 * MINUTE + 120), press('gray', 6 * MINUTE));
+  assert.equal(topLine(playFrom(paused, press('gray', 7 * MINUTE))), '20:00', 'while Paused the frozen Time Left comes back');
+  assert.equal(topLine(play(penOn(), press('light', 500))), HINT, 'at 0 the Hint comes back');
+  const finishedPen = play(finishedWithPen());
+  assert.equal(topLine(playFrom(finishedPen, press('light', ENDS_AT + MINUTE))), HINT, 'Finished: the Hint, never the Time Left');
+  assert.equal(topLine(playFrom(finishedPen, press('controls', ENDS_AT + MINUTE))), HINT);
+});
+
+test('the Pen Label is gone after the app reopens, because the Pen starts off', () => {
+  const reopened = reopen(play(runningWithPen()), 2 * MINUTE);
+  assert.equal(penLabel(reopened), null);
+  assert.equal(topLine(reopened), '23:01', 'the Controls still show, so the Time Left is back'); // 23m 0.12s left, seconds rounded up
 });
 
 test('a tick keeps every part of what gets saved exactly as it was, so the shell can find changes by identity', () => {
