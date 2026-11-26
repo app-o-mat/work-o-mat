@@ -31,7 +31,8 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 //           It remembers whether the Timer was running or Finished when the finger went down.
 //           While the Pen is on, it holds the Stroke in progress, which counts once it's a Drag.
 //   controlsShown  whether the Controls are showing (a Tap or the Controls Button shows or hides them)
-//   penColor  the name of the Pen's color, or null while the Pen is off
+//   penColor  the name of the Pen's color, or null while the Pen is off. It's only ever set while
+//             the Controls are showing: hiding them turns the Pen off.
 //   strokes  the finished Strokes, oldest first, each { color: name, points: [{ x, y }] }.
 //            Points are relative to the screen's center, in units of its shorter side.
 //   setAside  the Strokes the latest Clear set aside, which an Undo can bring back, or null
@@ -169,6 +170,13 @@ function follow(touch, input) {
   return { ...touch, isDrag, minutes };
 }
 
+// Shows the Controls, or hides them. The Pen only lives while the Controls are showing, so hiding
+// them turns it off in the same step, leaving the Ink as it is; showing them leaves it off.
+function toggleControls(state) {
+  if (state.controlsShown) return { ...state, controlsShown: false, penColor: null };
+  return { ...state, controlsShown: true };
+}
+
 // Undo removes the latest Stroke, whether or not the Pen is on, or once there are none, brings
 // back the Ink the latest Clear set aside. There's no redo.
 function undo(state) {
@@ -246,9 +254,9 @@ function respond(state, input) {
       const { isDrag, minutes, fromMinutes, wasRunning, wasFinished, stroke } = follow(state.touch, input);
       const released = { ...state, touch: null };
       if (!isDrag) {
-        // A Tap clears Finished, or otherwise shows or hides the Controls.
+        // A Tap clears Finished, or otherwise shows or hides the Controls (hiding them turns the Pen off).
         if (wasFinished) return { ...released, endsAt: null };
-        return { ...released, controlsShown: !state.controlsShown };
+        return toggleControls(released);
       }
       // Finishing a Stroke forgets whatever Ink a Clear set aside.
       if (stroke) return { ...released, strokes: [...state.strokes, stroke], setAside: null };
@@ -257,8 +265,8 @@ function respond(state, input) {
     }
     case 'button':
       if (state.touch) return state; // a finger is on the Timer: let that touch finish first
-      // The Controls Button only ever shows or hides the Controls.
-      if (input.button === 'controls') return { ...state, controlsShown: !state.controlsShown };
+      // The Controls Button only shows or hides the Controls (hiding them turns the Pen off).
+      if (input.button === 'controls') return toggleControls(state);
       if (input.button === 'pause' && isRunning(state)) {
         return { ...state, endsAt: null, pausedLeft: state.endsAt - state.now };
       }
@@ -266,7 +274,9 @@ function respond(state, input) {
         return { ...state, endsAt: state.now + state.pausedLeft, pausedLeft: null };
       }
       // A dot turns the Pen on in its color, or switches to it; the ringed dot turns the Pen off.
+      // The dots are only there while the Controls are showing, and the Pen only lives then.
       if (Object.hasOwn(COLORS, input.button)) {
+        if (!state.controlsShown) return state;
         return { ...state, penColor: input.button === state.penColor ? null : input.button };
       }
       if (input.button === 'undo') return undo(state);

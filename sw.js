@@ -6,7 +6,7 @@
 // installed there, this one replaces it at once, clears the caches, unregisters itself
 // and reloads the page, so the page runs the latest files.
 
-const VERSION = 26;
+const VERSION = 27;
 
 const FILES = [
   './',

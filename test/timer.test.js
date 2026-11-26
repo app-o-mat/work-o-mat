@@ -313,11 +313,12 @@ test('the Controls Button never changes the Countdown, Paused or the Ink', () =>
     return rest;
   };
   const threePresses = (at) => [press('controls', at), press('controls', at + 100), press('controls', at + 200)];
-  const written = [penOn(0), stroke(RIGHT_THEN_DOWN, { at: 1000 })]; // the Pen on, with a Stroke
+  const written = [penOn(0), stroke(RIGHT_THEN_DOWN, { at: 1000 }), press('light', 2000)]; // a Stroke, the Pen off
   for (const [label, before] of [
     ['running', [written, drag({ toY: TWENTY_FIVE, at: 3000 })]],
     ['Paused', [written, drag({ toY: TWENTY_FIVE, at: 3000 }), press('pause', 4000)]],
   ]) {
+    assert.equal(minutesLeft(play(before)), 25, `${label}: the Countdown really started`);
     const pressed = play(before, threePresses(5000), tick(10 * MINUTE));
     assert.deepEqual(apartFromControls(pressed), apartFromControls(play(before, tick(10 * MINUTE))), label);
   }
@@ -490,13 +491,42 @@ test('each Stroke keeps the color it was drawn in when the Pen switches color', 
   assert.deepEqual(strokes(writing).map(({ color }) => color), [RED, GRAY, LIGHT], 'the Stroke in progress too');
 });
 
-test('with the Pen on, a Tap shows or hides the Controls and leaves no Ink', () => {
+// --- The Pen only lives while the Controls are showing ---
+
+test('hiding the Controls with the Controls Button turns the Pen off, and showing them again leaves it off', () => {
+  const written = play(tap(0), press('red', 200), stroke(RIGHT_THEN_DOWN, { at: 1000 }));
+  const hidden = playFrom(written, press('controls', 2000));
+  assert.deepEqual(controls(hidden), { shown: false, buttons: [SHOW_CONTROLS] });
+  const shownAgain = playFrom(hidden, press('controls', 3000));
+  assert.deepEqual(controls(shownAgain).buttons, showing(...dots(), 'undo', 'clear'), 'no dot is ringed');
+  assert.deepEqual(strokes(shownAgain), [{ color: RED, points: RIGHT_THEN_DOWN_INK }], 'the Ink stays');
+  assert.equal(minutesLeft(playFrom(hidden, drag({ toY: TWENTY_FIVE, at: 4000 }))), 25, 'a Drag with the Controls hidden sets the time');
+  assert.deepEqual(strokes(playFrom(shownAgain, press('undo', 4000))), [], 'Undo still works');
+  const cleared = playFrom(shownAgain, press('clear', 4000));
+  assert.deepEqual(strokes(cleared), [], 'and Clear');
+  assert.deepEqual(strokes(playFrom(cleared, press('undo', 5000))), [{ color: RED, points: RIGHT_THEN_DOWN_INK }], 'and Undo after Clear');
+});
+
+test('with the Pen on, a Tap hides the Controls, turns the Pen off and leaves no Ink', () => {
   const tapped = play(penOn(), tap(1000)); // the Controls were showing: the Tap hides them
   assert.equal(controls(tapped).shown, false);
   assert.deepEqual(strokes(tapped), []);
   const shownAgain = playFrom(tapped, tap(2000));
-  assert.equal(controls(shownAgain).shown, true, 'and shows them again');
-  assert.deepEqual(controls(shownAgain).buttons, showing(...dots('light')), 'the Pen stays on');
+  assert.equal(controls(shownAgain).shown, true, 'and another Tap shows them again');
+  assert.deepEqual(controls(shownAgain).buttons, showing(...dots()), 'with the Pen off');
+});
+
+test('a color dot press while the Controls are hidden is ignored, so the Pen never turns on then', () => {
+  const pressedHidden = play(press('red', 0));
+  assert.deepEqual(controls(playFrom(pressedHidden, press('controls', 100))).buttons, showing(...dots()));
+  assert.equal(hint(pressedHidden), HINT, 'the Pen is off, so the Hint still shows');
+});
+
+test('with the Pen off, a Tap hides the Controls and leaves the Pen off, and showing them again leaves it off', () => {
+  const hidden = play(tap(0), press('gray', 200), press('gray', 300), tap(1000)); // the Pen on, then off again
+  assert.equal(controls(hidden).shown, false);
+  assert.deepEqual(controls(playFrom(hidden, tap(2000))).buttons, showing(...dots()));
+  assert.deepEqual(controls(playFrom(hidden, press('controls', 2000))).buttons, showing(...dots()));
 });
 
 test('with the Pen on, a canceled touch drops its Stroke', () => {
@@ -683,16 +713,25 @@ test('with the Pen on, a Stroke while Finished adds Ink and leaves the 0 pulsing
   assert.equal(finished(timer.step(written, tick(ENDS_AT + 60 * MINUTE))), true, 'only a Tap clears it');
 });
 
-test('with the Pen on, the next Countdown after Finished takes a Tap, the ringed dot and then a Drag', () => {
+test('with the Pen on, ending Finished takes two steps: the ringed dot or the Controls Button, then a Tap or a Drag', () => {
   const at = ENDS_AT + MINUTE;
-  const cleared = play(finishedWithPen(), tap(at));
-  assert.equal(controls(cleared).shown, true, 'the Controls are still showing');
-  const penOff = playFrom(cleared, press('light', at + 2000));
-  assert.deepEqual(controls(penOff).buttons, showing(...dots()));
-  const restarted = playFrom(penOff, drag({ toY: TWENTY_FIVE, at: at + 3000 }));
-  assert.equal(minutesLeft(restarted), 25);
-  assert.equal(finished(restarted), false);
-  assert.deepEqual(strokes(restarted), [], 'and no Ink was laid down on the way');
+  for (const [label, penOff] of [
+    ['the ringed dot', press('light', at)],
+    ['the Controls Button', press('controls', at)],
+  ]) {
+    const stillFinished = play(finishedWithPen(), penOff);
+    assert.equal(finished(stillFinished), true, `${label} turns the Pen off and leaves the 0 pulsing`);
+    assert.equal(hint(stillFinished), HINT, `${label}: the Hint is back`);
+
+    const quiet = playFrom(stillFinished, tap(at + 1000));
+    assert.equal(finished(quiet), false, `${label}, then a Tap stops the pulsing`);
+    assert.equal(minutesLeft(quiet), 0);
+
+    const restarted = playFrom(stillFinished, drag({ toY: TWENTY_FIVE, at: at + 1000 }));
+    assert.equal(minutesLeft(restarted), 25, `${label}, then a Drag starts the next Countdown`);
+    assert.equal(finished(restarted), false);
+    assert.deepEqual(strokes(restarted), [], 'and no Ink was laid down on the way');
+  }
 });
 
 test('starting, Pausing, Resuming, canceling and Finishing a Countdown all leave the Ink alone', () => {
@@ -959,11 +998,11 @@ test('after the app reopens, the Minutes Left are small exactly when saved Ink c
   assert.equal(small(reopen(cleared, 10 * MINUTE)), false, 'Ink set aside by a Clear is not showing');
 });
 
-test('the Pen is off after the app reopens, and a Stroke in progress when it closed is gone', () => {
+test('the Pen is off after the app reopens, even with the Controls showing, and a Stroke in progress when it closed is gone', () => {
   const writing = play(tap(0), press('red', 200), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000, hold: true }));
   const reopened = reopen(writing, 10 * MINUTE);
   assert.deepEqual(strokes(reopened), [{ color: RED, points: RIGHT_THEN_DOWN_INK }]);
-  assert.deepEqual(controls(reopened).buttons, showing(...dots(), 'undo', 'clear'));
+  assert.deepEqual(controls(reopened), { shown: true, buttons: showing(...dots(), 'undo', 'clear') }, 'no dot is ringed');
   const dragged = playFrom(reopened, drag({ toY: TWENTY_FIVE, at: 11 * MINUTE }));
   assert.equal(minutesLeft(dragged), 25, 'a Drag sets the time again');
   assert.equal(strokes(dragged).length, 1);

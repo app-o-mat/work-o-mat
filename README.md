@@ -52,18 +52,16 @@ You can jot down what you're working on, straight onto the Timer's background, u
 - **Turn the Pen on:** show the Controls, then tap one of the three color dots (light, red or gray). The dot gets a ring, and the number shrinks to the middle of the screen to make room.
 - **Write:** with the Pen on, every touch that moves lays down Ink, like a marker. It never changes the time. A finger and an Apple Pencil work the same way.
 - **Change color:** tap another dot.
-- **Turn the Pen off:** tap the ringed dot. Drags set the time again.
+- **Turn the Pen off:** tap the ringed dot, or hide the Controls. Drags set the time again.
 - **Undo** removes the latest Stroke, one at a time. It works with the Pen on or off. There's no Redo.
 - **Clear** removes all the Ink at once, with no confirmation. If that was a mistake, Undo straight away brings it all back. Once you write a new Stroke, the cleared Ink is gone for good.
 
-While the Pen is on, a Tap still shows or hides the Controls and never leaves a dot. So you can hide the Controls, write on a clean screen, and Tap to get them back.
+The Pen is only ever on while the Controls are showing. Hiding them, with the Controls Button or a Tap, turns the Pen off and leaves the Ink as it is, so the next Drag with the Controls hidden always sets the time. Showing the Controls again leaves the Pen off until you tap a dot.
 
-The Pen and the Countdown don't affect each other. Reaching Finished leaves the Pen on and the Controls as they were, and writing while Finished leaves the 0 pulsing. With the Pen on, starting the next Countdown takes these steps:
+The Pen and the Countdown don't affect each other. Reaching Finished leaves the Pen on and the Controls as they were, and writing while Finished leaves the 0 pulsing. With the Pen on, starting the next Countdown takes two steps:
 
-1. Tap to stop the pulsing.
-2. If the Controls are hidden, tap the Controls Button to show them.
-3. Tap the ringed dot to turn the Pen off.
-4. Drag to set the time.
+1. Turn the Pen off, with the ringed dot or the Controls Button.
+2. Tap to stop the pulsing, or Drag to set the time and start the next Countdown.
 
 Ink stays until you clear it. It survives Countdowns starting and ending, a refresh, closing the app and updates. The Pen itself always starts off when the app reopens.
 
