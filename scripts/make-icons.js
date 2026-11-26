@@ -3,6 +3,21 @@
 
 import { deflateSync, crc32 } from 'node:zlib';
 import { writeFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { render } from './picture.js';
+
+// node scripts/make-icons.js --preview <dir>: writes only a 512 px hourglass icon into <dir>,
+// for review, and leaves the shipped icons alone.
+const previewAt = process.argv.indexOf('--preview');
+if (previewAt !== -1) {
+  const dir = process.argv[previewAt + 1];
+  if (!dir) throw new Error('--preview needs a folder to write into');
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, 'icon-512.png');
+  writeFileSync(file, render(512, 512, 0.6 * 512));
+  console.log(file);
+  process.exit(0);
+}
 
 const BACKGROUND = [0x1c, 0x23, 0x2e];
 const DIGITS = [0xc8, 0xd0, 0xdb];
