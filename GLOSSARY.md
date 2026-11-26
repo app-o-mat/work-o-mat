@@ -9,15 +9,19 @@ One full-screen thing work-o-mat does. You are always in exactly one Tool.
 _Avoid_: mode, screen, app, page
 
 **Controls**:
-The layer that a Tap shows or hides on top of the current Tool. It's hidden by default.
+The layer that the Controls Button shows or hides on top of the current Tool. It's hidden by default.
 _Avoid_: menu, toolbar, overlay
+
+**Controls Button**:
+The one button that is always on screen: it shows the Controls, or hides them once they're showing. It sits at the bottom center while the Controls are hidden, and first among their buttons while they're showing.
+_Avoid_: wrench, tools icon, menu button, toggle
 
 **Tool Picker**:
 The part of the Controls that switches between Tools. It's absent while only one Tool exists.
 _Avoid_: nav, menu, switcher
 
 **Tap**:
-A touch that barely moves (under about 10 px) before it lifts. Anything that moves further is a Drag.
+A touch that barely moves (under about 10 px) before it lifts, while the Pen is off. Anything that moves further is a Drag. While the Pen is on there are no Taps: every touch is a Stroke.
 
 **Drag**:
 A touch that moves vertically far enough not to be a Tap.
@@ -34,7 +38,7 @@ The whole number the Timer shows, which is the time remaining rounded up to the 
 _Avoid_: time, duration, counter
 
 **Time Left**:
-The time remaining as minutes and seconds (`MM:SS`, seconds rounded up), shown small at the top of the screen, beside the Minutes Left, while the Controls are showing during a Countdown or while Paused. While a Drag sets the time with the Controls showing, it shows the number being set as `MM:00`.
+The time remaining as minutes and seconds (`MM:SS`, seconds rounded up), shown small at the top of the screen, beside the Minutes Left, while the Controls are showing during a Countdown or while Paused, unless the Pen is on. While a Drag sets the time with the Controls showing, it shows the number being set as `MM:00`.
 _Avoid_: clock, seconds, timestamp
 
 **Hint**:
@@ -50,7 +54,7 @@ The state when a Countdown is stopped partway through. The Minutes Left stay fro
 _Avoid_: stopped, held
 
 **Finished**:
-The state when a Countdown has reached zero. The 0 pulses slowly until a Tap clears it.
+The state when a Countdown has reached zero. The 0 pulses slowly until a Tap or a Drag clears it, which can only happen with the Pen off.
 _Avoid_: done, expired, alarm
 
 **Ink**:
@@ -58,11 +62,15 @@ What you've written with your finger on the Timer's background, underneath the M
 _Avoid_: drawing, sketch, notes, doodle, marker
 
 **Pen**:
-The state in which a moving touch lays down Ink in the chosen color instead of setting the Minutes Left.
+The state in which every touch lays down Ink in the chosen color instead of setting the Minutes Left. It's only ever on while the Controls are showing: hiding them turns it off.
 _Avoid_: draw mode, marker, brush
 
+**Pen Label**:
+The word "Inking", shown small at the top while the Pen is on, in place of the Time Left.
+_Avoid_: banner, status, mode indicator
+
 **Stroke**:
-The Ink laid down by one touch while the Pen is on, from when the finger goes down to when it lifts. Undo removes Strokes one at a time.
+The Ink laid down by one touch while the Pen is on, from when the finger goes down to when it lifts. A touch that doesn't move leaves a Stroke that is a single dot. Undo removes Strokes one at a time.
 _Avoid_: line, mark, path
 
 **Clear**:
