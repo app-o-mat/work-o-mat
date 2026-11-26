@@ -11,12 +11,14 @@ const ICONS = {
   stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
   // An arrow curving back to the left, drawn as a line rather than filled.
   undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  // A cross, in the same line style as Undo, so the two are easy to tell apart.
+  clear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
 };
 
 // The dot is drawn in the button's own color; the ring shows only while the button is selected.
 const DOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle class="ring" cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
 
-const LABELS = { pause: 'Pause', resume: 'Resume', stop: 'Stop writing', undo: 'Undo' };
+const LABELS = { pause: 'Pause', resume: 'Resume', stop: 'Stop writing', undo: 'Undo', clear: 'Clear the Ink' };
 
 const asButton = (button) => (typeof button === 'string' ? { name: button } : button);
 

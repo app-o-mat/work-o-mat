@@ -446,7 +446,7 @@ const LEFT_INK = [{ x: 0, y: 0 }, { x: -0.1, y: 0 }];
 
 test('Undo removes Strokes one at a time, newest first, until none are left', () => {
   const written = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000 }), stroke(LEFT, { at: 3000 }));
-  assert.deepEqual(controls(written).buttons, [...dots('light'), 'stop', 'undo']);
+  assert.deepEqual(controls(written).buttons, [...dots('light'), 'stop', 'undo', 'clear']);
 
   const once = playFrom(written, press('undo', 4000));
   assert.deepEqual(strokes(once), [
@@ -455,7 +455,7 @@ test('Undo removes Strokes one at a time, newest first, until none are left', ()
   ]);
   const twice = playFrom(once, press('undo', 5000));
   assert.deepEqual(strokes(twice), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }]);
-  assert.deepEqual(controls(twice).buttons, [...dots('light'), 'stop', 'undo'], 'still offered while a Stroke is left');
+  assert.deepEqual(controls(twice).buttons, [...dots('light'), 'stop', 'undo', 'clear'], 'still offered while a Stroke is left');
 
   const empty = playFrom(twice, press('undo', 6000));
   assert.deepEqual(strokes(empty), []);
@@ -474,15 +474,15 @@ test('Undo is not offered when there is no Ink, and pressing it then changes not
 test('Undo works with the Pen off, and leaves the Pen and the Minutes Left alone', () => {
   const written = play(running(), penOn(MINUTE), stroke(RIGHT_THEN_DOWN, { at: 2 * MINUTE }), stroke(DOWN, { at: 3 * MINUTE }));
   const penOff = playFrom(written, press('stop', 4 * MINUTE));
-  assert.deepEqual(controls(penOff).buttons, ['pause', ...dots(), 'undo'], 'offered with the Pen off');
+  assert.deepEqual(controls(penOff).buttons, ['pause', ...dots(), 'undo', 'clear'], 'offered with the Pen off');
 
   const undone = playFrom(penOff, press('undo', 5 * MINUTE));
   assert.deepEqual(strokes(undone), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }]);
-  assert.deepEqual(controls(undone).buttons, ['pause', ...dots(), 'undo'], 'the Pen stays off');
+  assert.deepEqual(controls(undone).buttons, ['pause', ...dots(), 'undo', 'clear'], 'the Pen stays off');
   assert.equal(minutesLeft(undone), 21, 'the Countdown keeps going');
 
   const penStillOn = playFrom(written, press('undo', 4 * MINUTE));
-  assert.deepEqual(controls(penStillOn).buttons, ['pause', ...dots('light'), 'stop', 'undo'], 'the Pen stays on');
+  assert.deepEqual(controls(penStillOn).buttons, ['pause', ...dots('light'), 'stop', 'undo', 'clear'], 'the Pen stays on');
   assert.equal(minutesLeft(penStillOn), 22);
 });
 
@@ -495,6 +495,72 @@ test('Undo is ignored while a finger is on the Timer', () => {
   ], 'while writing');
   const holding = playFrom(written, press('stop', 2000), touchStart(400, 600, 3000), press('undo', 3050));
   assert.deepEqual(strokes(holding), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }], 'with the Pen off');
+});
+
+test('Clear removes all the Ink at once, and is offered only while there is a Stroke, as the last button', () => {
+  assert.deepEqual(controls(play(penOn())).buttons, [...dots('light'), 'stop'], 'nothing to clear yet');
+  const written = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000 }));
+  assert.deepEqual(controls(written).buttons, [...dots('light'), 'stop', 'undo', 'clear']);
+
+  const cleared = playFrom(written, press('clear', 3000));
+  assert.deepEqual(strokes(cleared), []);
+  assert.ok(!controls(cleared).buttons.includes('clear'), 'not offered once the Ink is gone');
+});
+
+test('Undo right after a Clear brings all the cleared Ink back, in order and with its colors', () => {
+  const written = play(
+    tap(0),
+    press('red', 200),
+    stroke(RIGHT_THEN_DOWN, { at: 1000 }),
+    press('gray', 2000),
+    stroke(DOWN, { at: 3000 }),
+    stroke(LEFT, { at: 4000 }),
+  );
+  const cleared = playFrom(written, press('clear', 5000));
+  assert.deepEqual(controls(cleared).buttons, [...dots('gray'), 'stop', 'undo'], 'Undo is offered for the cleared Ink');
+
+  const restored = playFrom(cleared, press('undo', 6000));
+  assert.deepEqual(strokes(restored), [
+    { color: RED, points: RIGHT_THEN_DOWN_INK },
+    { color: GRAY, points: DOWN_INK },
+    { color: GRAY, points: LEFT_INK },
+  ]);
+  assert.deepEqual(controls(restored).buttons, [...dots('gray'), 'stop', 'undo', 'clear']);
+  assert.deepEqual(strokes(playFrom(restored, press('undo', 7000))), [
+    { color: RED, points: RIGHT_THEN_DOWN_INK },
+    { color: GRAY, points: DOWN_INK },
+  ], 'and Undo goes back to removing one Stroke at a time');
+
+  const clearedTwice = playFrom(restored, press('clear', 7000), press('undo', 8000));
+  assert.equal(strokes(clearedTwice).length, 3, 'a second Clear sets the same Ink aside again');
+});
+
+test('after a Clear and then a new Stroke, Undo removes that Stroke and then has nothing left', () => {
+  const cleared = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000 }), press('clear', 3000));
+  const fresh = playFrom(cleared, stroke(LEFT, { at: 4000 }));
+  const undone = playFrom(fresh, press('undo', 5000));
+  assert.deepEqual(strokes(undone), []);
+  assert.deepEqual(controls(undone).buttons, [...dots('light'), 'stop'], 'the cleared Ink is gone for good');
+  assert.deepEqual(strokes(playFrom(undone, press('undo', 6000))), []);
+
+  const writing = playFrom(cleared, stroke(LEFT, { at: 4000, hold: true }), { type: 'touchCancel', at: 4500 });
+  assert.equal(strokes(playFrom(writing, press('undo', 5000))).length, 2, 'only a finished Stroke forgets it');
+});
+
+test('Clear leaves the Pen on in the same color, and the Pen off when it was off', () => {
+  const written = play(tap(0), press('red', 200), stroke(RIGHT_THEN_DOWN, { at: 1000 }));
+  const cleared = playFrom(written, press('clear', 2000));
+  assert.deepEqual(controls(cleared).buttons, [...dots('red'), 'stop', 'undo']);
+  assert.deepEqual(strokes(playFrom(cleared, stroke(DOWN, { at: 3000 }))), [{ color: RED, points: DOWN_INK }], 'ready to write again');
+  assert.deepEqual(controls(playFrom(written, press('stop', 2000), press('clear', 3000))).buttons, [...dots(), 'undo']);
+});
+
+test('Clear with no Strokes changes nothing, so the Ink set aside stays recoverable', () => {
+  const cleared = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), press('clear', 2000));
+  const restored = playFrom(cleared, press('clear', 3000), press('undo', 4000));
+  assert.deepEqual(strokes(restored), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }]);
+  const holding = playFrom(cleared, press('undo', 3000), touchStart(400, 600, 4000), press('clear', 4050));
+  assert.equal(strokes(holding).length, 1, 'and Clear is ignored while a finger is on the Timer');
 });
 
 // --- Saving and restoring ---

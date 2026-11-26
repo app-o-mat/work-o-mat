@@ -34,6 +34,7 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 //   penColor  the name of the Pen's color, or null while the Pen is off
 //   strokes  the finished Strokes, oldest first, each { color: name, points: [{ x, y }] }.
 //            Points are relative to the screen's center, in units of its shorter side.
+//   setAside  the Strokes the latest Clear set aside, which an Undo can bring back, or null
 
 // Finished: the Countdown has reached 0 and nobody has cleared it yet.
 const isFinished = (state) => state.endsAt !== null && state.now >= state.endsAt;
@@ -41,6 +42,9 @@ const isRunning = (state) => state.endsAt !== null && !isFinished(state);
 // A Drag sets the Minutes Left, unless the Pen is on and it lays down a Stroke instead.
 const isWriting = (state) => Boolean(state.touch?.isDrag && state.touch.stroke);
 const isSettingTime = (state) => Boolean(state.touch?.isDrag) && !isWriting(state);
+// What the Controls offer is exactly what a press can do.
+const canClear = (state) => state.strokes.length > 0;
+const canUndo = (state) => canClear(state) || state.setAside !== null;
 
 function minutesLeft(state) {
   if (isSettingTime(state)) return state.touch.minutes;
@@ -76,7 +80,8 @@ function buttonsFor(state) {
     buttons.push({ name, color: value, label, selected: name === state.penColor });
   }
   if (state.penColor !== null) buttons.push('stop');
-  if (state.strokes.length > 0) buttons.push('undo');
+  if (canUndo(state)) buttons.push('undo');
+  if (canClear(state)) buttons.push('clear');
   return buttons;
 }
 
@@ -112,11 +117,19 @@ function follow(touch, input) {
   return { ...touch, isDrag, minutes };
 }
 
+// Undo removes the latest Stroke, whether or not the Pen is on, or once there are none, brings
+// back the Ink the latest Clear set aside. There's no redo.
+function undo(state) {
+  if (state.strokes.length > 0) return { ...state, strokes: state.strokes.slice(0, -1) };
+  if (state.setAside !== null) return { ...state, strokes: state.setAside, setAside: null };
+  return state;
+}
+
 export const timer = {
   id: 'timer',
 
   initialState() {
-    return { now: 0, endsAt: null, pausedLeft: null, touch: null, controlsShown: false, penColor: null, strokes: [] };
+    return { now: 0, endsAt: null, pausedLeft: null, touch: null, controlsShown: false, penColor: null, strokes: [], setAside: null };
   },
 
   saveable(state) {
@@ -179,7 +192,8 @@ function respond(state, input) {
         if (wasFinished) return { ...released, endsAt: null };
         return { ...released, controlsShown: !state.controlsShown };
       }
-      if (stroke) return { ...released, strokes: [...state.strokes, stroke] };
+      // Finishing a Stroke forgets whatever Ink a Clear set aside.
+      if (stroke) return { ...released, strokes: [...state.strokes, stroke], setAside: null };
       if (wasRunning && minutes === fromMinutes) return released;
       return { ...released, pausedLeft: null, endsAt: minutes > 0 ? input.at + minutes * MINUTE : null };
     }
@@ -193,8 +207,9 @@ function respond(state, input) {
       }
       if (Object.hasOwn(COLORS, input.button)) return { ...state, penColor: input.button };
       if (input.button === 'stop') return { ...state, penColor: null };
-      // Undo removes the latest Stroke, whether or not the Pen is on. There's no redo.
-      if (input.button === 'undo') return { ...state, strokes: state.strokes.slice(0, -1) };
+      if (input.button === 'undo') return undo(state);
+      // Clear sets all the Ink aside, so an Undo can bring it back, and leaves the Pen as it is.
+      if (input.button === 'clear' && canClear(state)) return { ...state, strokes: [], setAside: state.strokes };
       return state;
     case 'touchCancel':
       return { ...state, touch: null };
