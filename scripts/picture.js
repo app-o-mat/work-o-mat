@@ -111,29 +111,13 @@ function picture(p) {
   return Math.min(d, pen);
 }
 
-// The picture's extent in the unit box, found by sampling, so it can be centered as a whole.
-const BOUNDS = (() => {
-  const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
-  const step = 0.005;
-  for (let y = -0.5; y <= 1.5; y += step) {
-    for (let x = -0.5; x <= 1.5; x += step) {
-      if (picture([x, y]) <= 0) {
-        box.left = Math.min(box.left, x);
-        box.right = Math.max(box.right, x);
-        box.top = Math.min(box.top, y);
-        box.bottom = Math.max(box.bottom, y);
-      }
-    }
-  }
-  return box;
-})();
-
-// Renders the picture centered on a width × height background, its whole extent (pen
-// included) `pictureHeight` pixels tall. Returns PNG bytes.
-export function render(width, height, pictureHeight) {
-  const scale = pictureHeight / (BOUNDS.bottom - BOUNDS.top);
-  const originX = width / 2 - ((BOUNDS.left + BOUNDS.right) / 2) * scale;
-  const originY = height / 2 - ((BOUNDS.top + BOUNDS.bottom) / 2) * scale;
+// Renders the picture on a width × height background with the hourglass exactly centered,
+// its outline (outer edges) `hourglassHeight` pixels tall. The pen hangs off the lower right,
+// so the picture as a whole sits a little off center. Returns PNG bytes.
+export function render(width, height, hourglassHeight) {
+  const scale = hourglassHeight / (1 + OUTLINE);
+  const originX = width / 2 - MIDDLE * scale;
+  const originY = height / 2 - 0.5 * scale;
   const pixel = 1 / scale;
 
   const rows = [];

@@ -14,7 +14,7 @@ if (previewAt !== -1) {
   if (!dir) throw new Error('--preview needs a folder to write into');
   mkdirSync(dir, { recursive: true });
   const file = join(dir, 'icon-512.png');
-  writeFileSync(file, render(512, 512, 0.6 * 512));
+  writeFileSync(file, render(512, 512, 0.46 * 512));
   console.log(file);
   process.exit(0);
 }
