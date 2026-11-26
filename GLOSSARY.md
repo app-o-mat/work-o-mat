@@ -44,3 +44,15 @@ _Avoid_: stopped, held
 **Finished**:
 The state when a Countdown has reached zero. The 0 pulses slowly until a Tap clears it.
 _Avoid_: done, expired, alarm
+
+**Ink**:
+What you've written with your finger on the Timer's background, underneath the Minutes Left. It stays until you clear it.
+_Avoid_: drawing, sketch, notes, doodle, marker
+
+**Pen**:
+The state in which a moving touch lays down Ink in the chosen color instead of setting the Minutes Left.
+_Avoid_: draw mode, marker, brush
+
+**Stroke**:
+The Ink laid down by one touch while the Pen is on, from when the finger goes down to when it lifts. Undo removes Strokes one at a time.
+_Avoid_: line, mark, path
