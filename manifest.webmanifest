@@ -1,6 +1,6 @@
 {
-  "name": "Work-o-mat",
-  "short_name": "Work-o-mat",
+  "name": "Work-o-Mat",
+  "short_name": "Work-o-Mat",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

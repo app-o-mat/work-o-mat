@@ -1,4 +1,4 @@
-# Work-o-mat
+# Work-o-Mat
 
 An offline home-screen web app for iOS devices (iPhone and iPad, mainly iPad), made of full-screen Tools. Only the installed home-screen app matters; how it behaves in a normal browser tab doesn't.
 

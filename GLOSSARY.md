@@ -1,11 +1,15 @@
-# Work-o-mat
+# Work-o-Mat
 
 A personal, offline app for iOS devices (iPhone and iPad) made of a small set of full-screen Tools. It starts with a minimalist Timer.
 
 ## App
 
+**Launch Screen**:
+What iOS shows from the moment you open the app until the Timer appears: the hourglass picture from the app's icon, centered on the dark background. iOS shows it and takes it away; the app itself never draws it.
+_Avoid_: splash, splash screen, loading screen
+
 **Tool**:
-One full-screen thing work-o-mat does. You are always in exactly one Tool.
+One full-screen thing Work-o-Mat does. You are always in exactly one Tool.
 _Avoid_: mode, screen, app, page
 
 **Controls**:

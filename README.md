@@ -1,4 +1,4 @@
-# Work-o-mat
+# Work-o-Mat
 
 A calm, offline timer for the iPad and iPhone, installed on the home screen. The screen shows one huge number, the minutes left, on a dark slate background. You set it with one Drag, and you can write notes on it with your finger.
 
@@ -10,7 +10,7 @@ It has one Tool so far, the Timer. The words used below (Tap, Drag, Countdown, P
 2. Open the address in Safari on the iPad or iPhone.
 3. Tap **Share**, then **Add to Home Screen**.
 
-Open Work-o-mat from the home screen. From then on it works with no network at all. Only the home-screen app is supported, not a normal Safari tab.
+Open Work-o-Mat from the home screen. From then on it works with no network at all. Only the home-screen app is supported, not a normal Safari tab.
 
 ## The Timer
 
