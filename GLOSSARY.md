@@ -56,3 +56,7 @@ _Avoid_: draw mode, marker, brush
 **Stroke**:
 The Ink laid down by one touch while the Pen is on, from when the finger goes down to when it lifts. Undo removes Strokes one at a time.
 _Avoid_: line, mark, path
+
+**Clear**:
+Taking all the Ink off the Timer at once. It sets the Ink aside, so an Undo straight after brings it all back, until the next Stroke is finished. A Tap that ends Finished only stops the pulsing 0 and is not a Clear.
+_Avoid_: erase, wipe, reset, delete
