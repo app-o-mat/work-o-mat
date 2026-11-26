@@ -233,8 +233,8 @@ test('a Drag never toggles the Controls, not even a long sideways Drag', () => {
 test('the Controls stay hidden while they have nothing to show', () => {
   assert.equal(controls(play(tap(0))).shown, false, 'a Tap on an idle Timer shows nothing');
   assert.equal(controls(play(tap(0), drag({ toY: TWENTY_FIVE, at: MINUTE }))).shown, false, 'and nothing pops up later');
-  const cancelled = play(running(), tap(MINUTE), drag({ fromY: 300, toY: 900, at: 2 * MINUTE }));
-  assert.equal(controls(cancelled).shown, false, 'cancelling the Countdown hides them');
+  const canceled = play(running(), tap(MINUTE), drag({ fromY: 300, toY: 900, at: 2 * MINUTE }));
+  assert.equal(controls(canceled).shown, false, 'canceling the Countdown hides them');
 });
 
 const press = (button, at) => ({ type: 'button', button, at });

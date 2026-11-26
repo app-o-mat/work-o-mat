@@ -1,6 +1,6 @@
 // The Timer Tool: a pure state machine. No DOM, no real clock, no storage.
 // Every Tool exposes the same interface:
-//   initialState()      -> plain, serialisable state
+//   initialState()      -> plain, serializable state
 //   step(state, input)  -> next state (input carries its own timestamp)
 //   saveable(state)     -> the part of the state worth keeping (plain data; changes only when the Timer does)
 //   restore(saved, now) -> state from what saveable() returned, caught up to `now`

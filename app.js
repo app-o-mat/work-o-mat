@@ -1,5 +1,5 @@
 // The app shell: hosts the current Tool and draws its view.
-// It makes no decisions of its own; all behaviour lives in each Tool's state machine.
+// It makes no decisions of its own; all behavior lives in each Tool's state machine.
 
 import { timer } from './tools/timer.js';
 import { mountTimerView } from './tools/timer-view.js';
