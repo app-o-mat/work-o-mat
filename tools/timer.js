@@ -123,10 +123,11 @@ function buttonsFor(state) {
   const buttons = [];
   if (isRunning(state)) buttons.push('pause');
   if (state.pausedLeft !== null) buttons.push('resume');
+  // Each dot's label says what a press does: the ringed one, the Pen's color, turns the Pen off.
   for (const [name, { value, label }] of Object.entries(COLORS)) {
-    buttons.push({ name, color: value, label, selected: name === state.penColor });
+    const selected = name === state.penColor;
+    buttons.push({ name, color: value, label: selected ? 'Stop writing' : label, selected });
   }
-  if (state.penColor !== null) buttons.push('stop');
   if (canUndo(state)) buttons.push('undo');
   if (canClear(state)) buttons.push('clear');
   return buttons;
@@ -259,8 +260,10 @@ function respond(state, input) {
       if (input.button === 'resume' && state.pausedLeft !== null) {
         return { ...state, endsAt: state.now + state.pausedLeft, pausedLeft: null };
       }
-      if (Object.hasOwn(COLORS, input.button)) return { ...state, penColor: input.button };
-      if (input.button === 'stop') return { ...state, penColor: null };
+      // A dot turns the Pen on in its color, or switches to it; the ringed dot turns the Pen off.
+      if (Object.hasOwn(COLORS, input.button)) {
+        return { ...state, penColor: input.button === state.penColor ? null : input.button };
+      }
       if (input.button === 'undo') return undo(state);
       // Clear sets all the Ink aside, so an Undo can bring it back, and leaves the Pen as it is.
       if (input.button === 'clear' && canClear(state)) return { ...state, strokes: [], setAside: state.strokes };

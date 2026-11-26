@@ -244,11 +244,18 @@ test('a Drag never toggles the Controls, not even a long sideways Drag', () => {
 const LIGHT = '#c8d0db';
 const RED = '#e8898a';
 const GRAY = '#7d8796';
-// The three color dots, in order, with the named one ringed (none while the Pen is off).
+// The three color dots, in order, with the named one ringed (none while the Pen is off). Each
+// label says what a press does, so the ringed dot's says it turns the Pen off.
+const dot = (name, color, label, selected) => ({
+  name,
+  color,
+  label: name === selected ? 'Stop writing' : label,
+  selected: name === selected,
+});
 const dots = (selected = null) => [
-  { name: 'light', color: LIGHT, label: 'Write in light', selected: selected === 'light' },
-  { name: 'red', color: RED, label: 'Write in red', selected: selected === 'red' },
-  { name: 'gray', color: GRAY, label: 'Write in gray', selected: selected === 'gray' },
+  dot('light', LIGHT, 'Write in light', selected),
+  dot('red', RED, 'Write in red', selected),
+  dot('gray', GRAY, 'Write in gray', selected),
 ];
 
 test('a Tap at an idle 0 shows the Controls, which hold the light, red and gray color dots', () => {
@@ -340,22 +347,31 @@ test('Pause and Resume are ignored while a finger is on the Timer', () => {
 
 const penOn = (at = 0) => [tap(at), press('light', at + 200)]; // show the Controls, then tap the dot
 
-test('tapping the light dot turns the Pen on: the dot is ringed and Stop appears', () => {
-  assert.deepEqual(controls(play(penOn())).buttons, [...dots('light'), 'stop']);
-  assert.deepEqual(controls(play(running(), penOn(MINUTE))).buttons, ['pause', ...dots('light'), 'stop']);
+test('tapping the light dot turns the Pen on: the dot is ringed and labeled Stop writing', () => {
+  assert.deepEqual(controls(play(penOn())).buttons, [...dots('light')]);
+  assert.deepEqual(controls(play(running(), penOn(MINUTE))).buttons, ['pause', ...dots('light')]);
 });
 
 test('each dot turns the Pen on in its color, and another dot switches color without turning it off', () => {
   for (const color of ['light', 'red', 'gray']) {
-    assert.deepEqual(controls(play(tap(0), press(color, 200))).buttons, [...dots(color), 'stop']);
+    assert.deepEqual(controls(play(tap(0), press(color, 200))).buttons, [...dots(color)]);
   }
   const switched = play(tap(0), press('red', 200), press('gray', 300));
-  assert.deepEqual(controls(switched).buttons, [...dots('gray'), 'stop'], 'only the current color is ringed');
-  assert.deepEqual(controls(playFrom(switched, press('stop', 400))).buttons, dots(), 'and none once the Pen is off');
+  assert.deepEqual(controls(switched).buttons, [...dots('gray')], 'only the current color is ringed');
+  assert.deepEqual(controls(playFrom(switched, press('gray', 400))).buttons, dots(), 'and none once the Pen is off');
 });
 
-test('Stop turns the Pen off', () => {
-  assert.deepEqual(controls(play(penOn(), press('stop', 500))).buttons, dots());
+test('tapping the ringed dot turns the Pen off and the ring goes, and a Drag then sets the time again', () => {
+  const penOff = play(penOn(), press('light', 500));
+  assert.deepEqual(controls(penOff).buttons, dots());
+  assert.equal(minutesLeft(playFrom(penOff, drag({ toY: TWENTY_FIVE, at: 1000 }))), 25);
+  const switchedThenOff = play(tap(0), press('red', 200), press('gray', 300), press('gray', 400));
+  assert.deepEqual(controls(switchedThenOff).buttons, dots(), 'after switching, the new ringed dot turns it off');
+});
+
+test('there is no Stop button, and a stop press does nothing', () => {
+  const before = play(penOn());
+  assert.deepEqual(timer.view(playFrom(before, press('stop', 500))), timer.view(playFrom(before, tick(500))));
 });
 
 // A finger going down at the first [x, y] in px, moving through the rest, and (unless `hold`)
@@ -410,7 +426,7 @@ test('with the Pen on, a Tap shows or hides the Controls and leaves no Ink', () 
   assert.equal(controls(tapped).shown, false);
   assert.deepEqual(strokes(tapped), []);
   assert.equal(controls(playFrom(tapped, tap(2000))).shown, true, 'and shows them again');
-  assert.deepEqual(controls(tapped).buttons, [...dots('light'), 'stop'], 'the Pen stays on');
+  assert.deepEqual(controls(tapped).buttons, [...dots('light')], 'the Pen stays on');
 });
 
 test('with the Pen on, a canceled touch drops its Stroke', () => {
@@ -446,7 +462,7 @@ const LEFT_INK = [{ x: 0, y: 0 }, { x: -0.1, y: 0 }];
 
 test('Undo removes Strokes one at a time, newest first, until none are left', () => {
   const written = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000 }), stroke(LEFT, { at: 3000 }));
-  assert.deepEqual(controls(written).buttons, [...dots('light'), 'stop', 'undo', 'clear']);
+  assert.deepEqual(controls(written).buttons, [...dots('light'), 'undo', 'clear']);
 
   const once = playFrom(written, press('undo', 4000));
   assert.deepEqual(strokes(once), [
@@ -455,16 +471,16 @@ test('Undo removes Strokes one at a time, newest first, until none are left', ()
   ]);
   const twice = playFrom(once, press('undo', 5000));
   assert.deepEqual(strokes(twice), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }]);
-  assert.deepEqual(controls(twice).buttons, [...dots('light'), 'stop', 'undo', 'clear'], 'still offered while a Stroke is left');
+  assert.deepEqual(controls(twice).buttons, [...dots('light'), 'undo', 'clear'], 'still offered while a Stroke is left');
 
   const empty = playFrom(twice, press('undo', 6000));
   assert.deepEqual(strokes(empty), []);
-  assert.deepEqual(controls(empty).buttons, [...dots('light'), 'stop'], 'not offered once nothing is left');
+  assert.deepEqual(controls(empty).buttons, [...dots('light')], 'not offered once nothing is left');
 });
 
 test('Undo is not offered when there is no Ink, and pressing it then changes nothing', () => {
   assert.deepEqual(controls(play(tap(0))).buttons, dots(), 'idle, Pen off');
-  assert.deepEqual(controls(play(penOn())).buttons, [...dots('light'), 'stop'], 'Pen on, nothing written yet');
+  assert.deepEqual(controls(play(penOn())).buttons, [...dots('light')], 'Pen on, nothing written yet');
   for (const before of [play(tap(0)), play(penOn()), play(running(), penOn(MINUTE))]) {
     const at = before.now + 1000;
     assert.deepEqual(timer.view(playFrom(before, press('undo', at))), timer.view(playFrom(before, tick(at))));
@@ -473,7 +489,7 @@ test('Undo is not offered when there is no Ink, and pressing it then changes not
 
 test('Undo works with the Pen off, and leaves the Pen and the Minutes Left alone', () => {
   const written = play(running(), penOn(MINUTE), stroke(RIGHT_THEN_DOWN, { at: 2 * MINUTE }), stroke(DOWN, { at: 3 * MINUTE }));
-  const penOff = playFrom(written, press('stop', 4 * MINUTE));
+  const penOff = playFrom(written, press('light', 4 * MINUTE));
   assert.deepEqual(controls(penOff).buttons, ['pause', ...dots(), 'undo', 'clear'], 'offered with the Pen off');
 
   const undone = playFrom(penOff, press('undo', 5 * MINUTE));
@@ -482,7 +498,7 @@ test('Undo works with the Pen off, and leaves the Pen and the Minutes Left alone
   assert.equal(minutesLeft(undone), 21, 'the Countdown keeps going');
 
   const penStillOn = playFrom(written, press('undo', 4 * MINUTE));
-  assert.deepEqual(controls(penStillOn).buttons, ['pause', ...dots('light'), 'stop', 'undo', 'clear'], 'the Pen stays on');
+  assert.deepEqual(controls(penStillOn).buttons, ['pause', ...dots('light'), 'undo', 'clear'], 'the Pen stays on');
   assert.equal(minutesLeft(penStillOn), 22);
 });
 
@@ -493,14 +509,14 @@ test('Undo is ignored while a finger is on the Timer', () => {
     { color: LIGHT, points: RIGHT_THEN_DOWN_INK },
     { color: LIGHT, points: DOWN_INK },
   ], 'while writing');
-  const holding = playFrom(written, press('stop', 2000), touchStart(400, 600, 3000), press('undo', 3050));
+  const holding = playFrom(written, press('light', 2000), touchStart(400, 600, 3000), press('undo', 3050));
   assert.deepEqual(strokes(holding), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }], 'with the Pen off');
 });
 
 test('Clear removes all the Ink at once, and is offered only while there is a Stroke, as the last button', () => {
-  assert.deepEqual(controls(play(penOn())).buttons, [...dots('light'), 'stop'], 'nothing to clear yet');
+  assert.deepEqual(controls(play(penOn())).buttons, [...dots('light')], 'nothing to clear yet');
   const written = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000 }));
-  assert.deepEqual(controls(written).buttons, [...dots('light'), 'stop', 'undo', 'clear']);
+  assert.deepEqual(controls(written).buttons, [...dots('light'), 'undo', 'clear']);
 
   const cleared = playFrom(written, press('clear', 3000));
   assert.deepEqual(strokes(cleared), []);
@@ -517,7 +533,7 @@ test('Undo right after a Clear brings all the cleared Ink back, in order and wit
     stroke(LEFT, { at: 4000 }),
   );
   const cleared = playFrom(written, press('clear', 5000));
-  assert.deepEqual(controls(cleared).buttons, [...dots('gray'), 'stop', 'undo'], 'Undo is offered for the cleared Ink');
+  assert.deepEqual(controls(cleared).buttons, [...dots('gray'), 'undo'], 'Undo is offered for the cleared Ink');
 
   const restored = playFrom(cleared, press('undo', 6000));
   assert.deepEqual(strokes(restored), [
@@ -525,7 +541,7 @@ test('Undo right after a Clear brings all the cleared Ink back, in order and wit
     { color: GRAY, points: DOWN_INK },
     { color: GRAY, points: LEFT_INK },
   ]);
-  assert.deepEqual(controls(restored).buttons, [...dots('gray'), 'stop', 'undo', 'clear']);
+  assert.deepEqual(controls(restored).buttons, [...dots('gray'), 'undo', 'clear']);
   assert.deepEqual(strokes(playFrom(restored, press('undo', 7000))), [
     { color: RED, points: RIGHT_THEN_DOWN_INK },
     { color: GRAY, points: DOWN_INK },
@@ -540,7 +556,7 @@ test('after a Clear and then a new Stroke, Undo removes that Stroke and then has
   const fresh = playFrom(cleared, stroke(LEFT, { at: 4000 }));
   const undone = playFrom(fresh, press('undo', 5000));
   assert.deepEqual(strokes(undone), []);
-  assert.deepEqual(controls(undone).buttons, [...dots('light'), 'stop'], 'the cleared Ink is gone for good');
+  assert.deepEqual(controls(undone).buttons, [...dots('light')], 'the cleared Ink is gone for good');
   assert.deepEqual(strokes(playFrom(undone, press('undo', 6000))), []);
 
   const writing = playFrom(cleared, stroke(LEFT, { at: 4000, hold: true }), { type: 'touchCancel', at: 4500 });
@@ -550,9 +566,9 @@ test('after a Clear and then a new Stroke, Undo removes that Stroke and then has
 test('Clear leaves the Pen on in the same color, and the Pen off when it was off', () => {
   const written = play(tap(0), press('red', 200), stroke(RIGHT_THEN_DOWN, { at: 1000 }));
   const cleared = playFrom(written, press('clear', 2000));
-  assert.deepEqual(controls(cleared).buttons, [...dots('red'), 'stop', 'undo']);
+  assert.deepEqual(controls(cleared).buttons, [...dots('red'), 'undo']);
   assert.deepEqual(strokes(playFrom(cleared, stroke(DOWN, { at: 3000 }))), [{ color: RED, points: DOWN_INK }], 'ready to write again');
-  assert.deepEqual(controls(playFrom(written, press('stop', 2000), press('clear', 3000))).buttons, [...dots(), 'undo']);
+  assert.deepEqual(controls(playFrom(written, press('red', 2000), press('clear', 3000))).buttons, [...dots(), 'undo']);
 });
 
 test('Clear with no Strokes changes nothing, so the Ink set aside stays recoverable', () => {
@@ -571,17 +587,17 @@ const runningWithPen = () => [running(), penOn(MINUTE)];
 const finishedWithPen = () => [runningWithPen(), tick(ENDS_AT)];
 
 test('with the Pen on, reaching Finished hides the Controls and leaves the Pen on', () => {
-  assert.deepEqual(controls(play(runningWithPen())), { shown: true, buttons: ['pause', ...dots('light'), 'stop'] });
+  assert.deepEqual(controls(play(runningWithPen())), { shown: true, buttons: ['pause', ...dots('light')] });
   const finishedTimer = play(finishedWithPen());
   assert.equal(finished(finishedTimer), true);
-  assert.deepEqual(controls(finishedTimer), { shown: false, buttons: [...dots('light'), 'stop'] });
+  assert.deepEqual(controls(finishedTimer), { shown: false, buttons: [...dots('light')] });
 });
 
 test('with the Pen on, a Tap while Finished clears it, the Controls stay hidden, and the Pen is still on', () => {
   const cleared = play(finishedWithPen(), tap(ENDS_AT + MINUTE));
   assert.equal(finished(cleared), false);
   assert.equal(minutesLeft(cleared), 0);
-  assert.deepEqual(controls(cleared), { shown: false, buttons: [...dots('light'), 'stop'] });
+  assert.deepEqual(controls(cleared), { shown: false, buttons: [...dots('light')] });
   assert.deepEqual(strokes(cleared), [], 'and leaves no Ink');
 });
 
@@ -597,12 +613,12 @@ test('with the Pen on, a Stroke while Finished adds Ink and leaves the 0 pulsing
   assert.equal(finished(timer.step(written, tick(ENDS_AT + 60 * MINUTE))), true, 'only a Tap clears it');
 });
 
-test('with the Pen on, the next Countdown after Finished takes a Tap, a Tap, Stop and then a Drag', () => {
+test('with the Pen on, the next Countdown after Finished takes a Tap, a Tap, the ringed dot and then a Drag', () => {
   const at = ENDS_AT + MINUTE;
   const cleared = play(finishedWithPen(), tap(at));
   const shown = playFrom(cleared, tap(at + 1000));
   assert.equal(controls(shown).shown, true);
-  const penOff = playFrom(shown, press('stop', at + 2000));
+  const penOff = playFrom(shown, press('light', at + 2000));
   assert.deepEqual(controls(penOff).buttons, dots());
   const restarted = playFrom(penOff, drag({ toY: TWENTY_FIVE, at: at + 3000 }));
   assert.equal(minutesLeft(restarted), 25);
@@ -613,7 +629,7 @@ test('with the Pen on, the next Countdown after Finished takes a Tap, a Tap, Sto
 test('starting, Pausing, Resuming, canceling and Finishing a Countdown all leave the Ink alone', () => {
   const inkOf = (state) => timer.view(state).ink;
   const writtenInk = { width: 0.012, strokes: [{ color: RED, points: RIGHT_THEN_DOWN_INK }, { color: RED, points: DOWN_INK }] };
-  const written = play(tap(0), press('red', 200), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000 }), press('stop', 3000));
+  const written = play(tap(0), press('red', 200), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000 }), press('red', 3000));
   assert.deepEqual(inkOf(written), writtenInk);
 
   // Each step, and what the Timer shows after it: [Minutes Left, Paused, Finished].
@@ -634,7 +650,7 @@ test('starting, Pausing, Resuming, canceling and Finishing a Countdown all leave
   }
 });
 
-test('in every state the Controls hold Pause/Resume, the color dots, Stop, Undo and Clear, in that order, each only when useful', () => {
+test('in every state the Controls hold Pause/Resume, the color dots, Undo and Clear, in that order, each only when useful', () => {
   // How each state is reached: the Timer first, then the Pen and the Ink, then Pause or Finished.
   const countdown = { idle: [], running: running(), paused: running(), finished: running() };
   const ending = { idle: [], running: [], paused: press('pause', 5 * MINUTE), finished: tick(ENDS_AT) };
@@ -647,7 +663,7 @@ test('in every state the Controls hold Pause/Resume, the color dots, Stop, Undo 
     countdown[timerState],
     ink === 'none' && pen === 'off' ? [] : penOn(MINUTE),
     inkFor[ink],
-    pen === 'off' && ink !== 'none' ? press('stop', 4 * MINUTE) : [],
+    pen === 'off' && ink !== 'none' ? press('light', 4 * MINUTE) : [],
     ending[timerState],
   ];
   // The buttons expected, by name; `light*` is the light dot, ringed.
@@ -655,27 +671,27 @@ test('in every state the Controls hold Pause/Resume, the color dots, Stop, Undo 
     ['idle', 'off', 'none', 'light red gray'],
     ['idle', 'off', 'strokes', 'light red gray undo clear'],
     ['idle', 'off', 'set aside', 'light red gray undo'],
-    ['idle', 'on', 'none', 'light* red gray stop'],
-    ['idle', 'on', 'strokes', 'light* red gray stop undo clear'],
-    ['idle', 'on', 'set aside', 'light* red gray stop undo'],
+    ['idle', 'on', 'none', 'light* red gray'],
+    ['idle', 'on', 'strokes', 'light* red gray undo clear'],
+    ['idle', 'on', 'set aside', 'light* red gray undo'],
     ['running', 'off', 'none', 'pause light red gray'],
     ['running', 'off', 'strokes', 'pause light red gray undo clear'],
     ['running', 'off', 'set aside', 'pause light red gray undo'],
-    ['running', 'on', 'none', 'pause light* red gray stop'],
-    ['running', 'on', 'strokes', 'pause light* red gray stop undo clear'],
-    ['running', 'on', 'set aside', 'pause light* red gray stop undo'],
+    ['running', 'on', 'none', 'pause light* red gray'],
+    ['running', 'on', 'strokes', 'pause light* red gray undo clear'],
+    ['running', 'on', 'set aside', 'pause light* red gray undo'],
     ['paused', 'off', 'none', 'resume light red gray'],
     ['paused', 'off', 'strokes', 'resume light red gray undo clear'],
     ['paused', 'off', 'set aside', 'resume light red gray undo'],
-    ['paused', 'on', 'none', 'resume light* red gray stop'],
-    ['paused', 'on', 'strokes', 'resume light* red gray stop undo clear'],
-    ['paused', 'on', 'set aside', 'resume light* red gray stop undo'],
+    ['paused', 'on', 'none', 'resume light* red gray'],
+    ['paused', 'on', 'strokes', 'resume light* red gray undo clear'],
+    ['paused', 'on', 'set aside', 'resume light* red gray undo'],
     ['finished', 'off', 'none', 'light red gray'],
     ['finished', 'off', 'strokes', 'light red gray undo clear'],
     ['finished', 'off', 'set aside', 'light red gray undo'],
-    ['finished', 'on', 'none', 'light* red gray stop'],
-    ['finished', 'on', 'strokes', 'light* red gray stop undo clear'],
-    ['finished', 'on', 'set aside', 'light* red gray stop undo'],
+    ['finished', 'on', 'none', 'light* red gray'],
+    ['finished', 'on', 'strokes', 'light* red gray undo clear'],
+    ['finished', 'on', 'set aside', 'light* red gray undo'],
   ];
   const named = (button) => (typeof button === 'string' ? button : `${button.name}${button.selected ? '*' : ''}`);
   for (const [timerState, pen, ink, expected] of table) {
@@ -685,7 +701,7 @@ test('in every state the Controls hold Pause/Resume, the color dots, Stop, Undo 
 });
 
 test('with the Pen off again, a Drag while Finished still starts a new Countdown', () => {
-  const finishedAfterPen = play(running(), penOn(MINUTE), press('stop', 2 * MINUTE), tick(ENDS_AT));
+  const finishedAfterPen = play(running(), penOn(MINUTE), press('light', 2 * MINUTE), tick(ENDS_AT));
   const restarted = playFrom(finishedAfterPen, drag({ toY: TWENTY_FIVE, at: ENDS_AT + MINUTE }));
   assert.equal(finished(restarted), false);
   assert.equal(minutesLeft(restarted), 25);
@@ -702,28 +718,28 @@ test('a new Timer shows the Minutes Left at the usual size, during a Countdown t
   assert.equal(small(play(running(), tap(MINUTE))), false, 'showing the Controls changes nothing');
 });
 
-test('tapping a color dot makes the Minutes Left small straight away, and Stop with no Ink makes them big again', () => {
+test('tapping a color dot makes the Minutes Left small straight away, and the ringed dot with no Ink makes them big again', () => {
   assert.equal(small(play(penOn())), true, 'before any Stroke');
   assert.equal(small(play(running(), penOn(MINUTE))), true, 'during a Countdown too');
   assert.equal(small(play(penOn(), press('red', 500))), true, 'switching color keeps them small');
-  assert.equal(small(play(penOn(), press('stop', 500))), false);
+  assert.equal(small(play(penOn(), press('light', 500))), false);
 });
 
-test('after a Stroke, Stop leaves the Minutes Left small while the Ink is showing', () => {
-  assert.equal(small(play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), press('stop', 2000))), true);
+test('after a Stroke, turning the Pen off leaves the Minutes Left small while the Ink is showing', () => {
+  assert.equal(small(play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), press('light', 2000))), true);
   const canceled = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000, hold: true }), { type: 'touchCancel', at: 1500 });
-  assert.equal(small(playFrom(canceled, press('stop', 2000))), false, 'a dropped Stroke leaves no Ink');
+  assert.equal(small(playFrom(canceled, press('light', 2000))), false, 'a dropped Stroke leaves no Ink');
 });
 
 test('Clear with the Pen on leaves the Minutes Left small, and with the Pen off makes them big', () => {
   const written = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }));
   assert.equal(small(playFrom(written, press('clear', 2000))), true, 'the Pen is still on');
-  assert.equal(small(playFrom(written, press('clear', 2000), press('stop', 3000))), false, 'Clear, then Stop');
-  assert.equal(small(playFrom(written, press('stop', 2000), press('clear', 3000))), false, 'Stop, then Clear');
+  assert.equal(small(playFrom(written, press('clear', 2000), press('light', 3000))), false, 'Clear, then the Pen off');
+  assert.equal(small(playFrom(written, press('light', 2000), press('clear', 3000))), false, 'the Pen off, then Clear');
 });
 
 test('Undo of the last Stroke with the Pen off makes the Minutes Left big, and Undo after a Clear makes them small again', () => {
-  const written = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000 }), press('stop', 3000));
+  const written = play(penOn(), stroke(RIGHT_THEN_DOWN, { at: 1000 }), stroke(DOWN, { at: 2000 }), press('light', 3000));
   const once = playFrom(written, press('undo', 4000));
   assert.equal(small(once), true, 'a Stroke is still showing');
   assert.equal(small(playFrom(once, press('undo', 5000))), false);
@@ -996,9 +1012,9 @@ test('the Time Left shows the same with the Pen on, and leaves the Pen, the Ink 
   const written = playFrom(penOnRunning, stroke(RIGHT_THEN_DOWN, { at: 2 * MINUTE }));
   assert.equal(timeLeft(written), '23:00', 'a Stroke never changes it'); // finished at 2m 0.3s: 22m 59.82s left
   assert.deepEqual(strokes(written), [{ color: LIGHT, points: RIGHT_THEN_DOWN_INK }]);
-  assert.deepEqual(controls(written).buttons, ['pause', ...dots('light'), 'stop', 'undo', 'clear']);
+  assert.deepEqual(controls(written).buttons, ['pause', ...dots('light'), 'undo', 'clear']);
 
-  const penOffWithInk = playFrom(written, press('stop', 3 * MINUTE));
+  const penOffWithInk = playFrom(written, press('light', 3 * MINUTE));
   assert.equal(timeLeft(penOffWithInk), '22:01'); // 22m 0.12s left
   assert.equal(small(penOffWithInk), true, 'Ink showing keeps the Minutes Left small');
 });
@@ -1050,9 +1066,9 @@ test('a touch at 0 keeps the hint until it becomes a Drag, which hides it at onc
   assert.equal(hint(finishedThenDragging), null, 'a Drag while Finished hides it too');
 });
 
-test('no hint at 0 while the Pen is on, and it comes back when Stop turns the Pen off', () => {
+test('no hint at 0 while the Pen is on, and it comes back when the ringed dot turns the Pen off', () => {
   assert.equal(hint(play(penOn())), null);
-  assert.equal(hint(play(penOn(), press('stop', 500))), HINT);
+  assert.equal(hint(play(penOn(), press('light', 500))), HINT);
   const finishedWithPenOn = play(running(), penOn(MINUTE), tick(ENDS_AT));
   assert.equal(finished(finishedWithPenOn), true);
   assert.equal(hint(finishedWithPenOn), null, 'not while Finished with the Pen on either');

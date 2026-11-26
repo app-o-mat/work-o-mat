@@ -8,7 +8,6 @@
 const ICONS = {
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
   resume: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>',
-  stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
   // An arrow curving back to the left, drawn as a line rather than filled.
   undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   // A cross, in the same line style as Undo, so the two are easy to tell apart.
@@ -18,7 +17,7 @@ const ICONS = {
 // The dot is drawn in the button's own color; the ring shows only while the button is selected.
 const DOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle class="ring" cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
 
-const LABELS = { pause: 'Pause', resume: 'Resume', stop: 'Stop writing', undo: 'Undo', clear: 'Clear the Ink' };
+const LABELS = { pause: 'Pause', resume: 'Resume', undo: 'Undo', clear: 'Clear the Ink' };
 
 const asButton = (button) => (typeof button === 'string' ? { name: button } : button);
 
@@ -38,14 +37,19 @@ export function mountControls({ strip, buttons, toolPicker, toolCount, onPress }
     strip.hidden = !controls.shown;
     const wanted = controls.buttons.map(asButton);
     // Rebuild only when the buttons themselves change, so a button under the finger is never
-    // replaced. The selected mark is updated in place below.
+    // replaced. A dot's selected mark and its label (which changes with it) are updated in place below.
     const key = wanted.map(({ name, color }) => (color ? `${name}:${color}` : name)).join(' ');
     if (key !== drawn) {
       drawn = key;
       buttons.replaceChildren(...wanted.map(createButton));
+      // The CSS shares the strip's width out between this many buttons.
+      strip.style.setProperty('--buttons', String(wanted.length));
     }
-    wanted.forEach(({ color, selected }, index) => {
-      if (color) buttons.children[index].setAttribute('aria-pressed', String(Boolean(selected)));
+    wanted.forEach(({ color, label, selected }, index) => {
+      if (!color) return;
+      const button = buttons.children[index];
+      button.setAttribute('aria-pressed', String(Boolean(selected)));
+      button.setAttribute('aria-label', label);
     });
   };
 }
