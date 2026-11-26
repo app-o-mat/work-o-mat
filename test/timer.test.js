@@ -6,6 +6,15 @@ const IPAD = 820; // shorter side in px
 const IPHONE = 390;
 const MINUTE = 60_000;
 
+// The screens touches happen on, in portrait, in px.
+const SCREENS = { [IPAD]: { width: 820, height: 1180 }, [IPHONE]: { width: 390, height: 844 } };
+
+// Touch inputs as the shell sends them: each carries the screen's size, and a touch start
+// also carries its shorter side.
+const touchStart = (x, y, at, side = IPAD) => ({ type: 'touchStart', x, y, ...SCREENS[side], shorterSide: side, at });
+const touchMove = (x, y, at, side = IPAD) => ({ type: 'touchMove', x, y, ...SCREENS[side], at });
+const touchEnd = (x, y, at, side = IPAD) => ({ type: 'touchEnd', x, y, ...SCREENS[side], at });
+
 // Plays inputs in order from a fresh Timer and returns the resulting state.
 function play(...inputs) {
   return inputs.flat(Infinity).reduce((state, input) => timer.step(state, input), timer.initialState());
@@ -13,11 +22,8 @@ function play(...inputs) {
 
 // A finger going down at y=fromY, moving to y=toY, and (unless `hold`) lifting there.
 function drag({ fromY = 600, toY, side = IPAD, at = 0, hold = false }) {
-  const inputs = [
-    { type: 'touchStart', x: 400, y: fromY, shorterSide: side, at },
-    { type: 'touchMove', x: 400, y: toY, at: at + 100 },
-  ];
-  if (!hold) inputs.push({ type: 'touchEnd', x: 400, y: toY, at: at + 120 });
+  const inputs = [touchStart(400, fromY, at, side), touchMove(400, toY, at + 100, side)];
+  if (!hold) inputs.push(touchEnd(400, toY, at + 120, side));
   return inputs;
 }
 
@@ -46,8 +52,8 @@ test('letting go above 0 starts a Countdown that shows whole minutes, rounded up
 });
 
 test('dragging back down during the same gesture lowers the number, which stays between 0 and 99', () => {
-  const start = { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: 0 };
-  const moveTo = (y, at) => ({ type: 'touchMove', x: 400, y, at });
+  const start = touchStart(400, 600, 0);
+  const moveTo = (y, at) => touchMove(400, y, at);
   assert.equal(minutesLeft(play(start, moveTo(TWENTY_FIVE, 100), moveTo(600, 200))), 0);
   assert.equal(minutesLeft(play(start, moveTo(TWENTY_FIVE, 100), moveTo(600 - 0.4 * IPAD * (10 / 25), 200))), 10);
   assert.equal(minutesLeft(play(start, moveTo(-5000, 100))), 99);
@@ -66,10 +72,10 @@ test('a touch that moves less than 10 px is a Tap and never changes the time', (
 
 test('letting go at 0 starts nothing, and cancels a running Countdown', () => {
   const upAndBack = [
-    { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: 0 },
-    { type: 'touchMove', x: 400, y: 500, at: 50 },
-    { type: 'touchMove', x: 400, y: 600, at: 100 },
-    { type: 'touchEnd', x: 400, y: 600, at: 120 },
+    touchStart(400, 600, 0),
+    touchMove(400, 500, 50),
+    touchMove(400, 600, 100),
+    touchEnd(400, 600, 120),
   ];
   assert.equal(minutesLeft(play(upAndBack, tick(MINUTE))), 0);
 
@@ -85,21 +91,21 @@ test('dragging during a Countdown changes the Minutes Left, and counting continu
   const addFive = drag({ fromY: 600, toY: 600 - fiveMinutes, at: pressed, hold: true });
   assert.equal(minutesLeft(play(running, addFive)), 25, 'shows the dragged number while dragging');
 
-  const letGo = { type: 'touchEnd', x: 400, y: 600 - fiveMinutes, at: pressed + 120 };
+  const letGo = touchEnd(400, 600 - fiveMinutes, pressed + 120);
   assert.equal(minutesLeft(play(running, addFive, letGo)), 25);
   assert.equal(minutesLeft(play(running, addFive, letGo, tick(pressed + 120 + 10 * MINUTE))), 15);
 });
 
 test('an interrupted touch is dropped: it neither starts nor changes a Countdown', () => {
-  const start = { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: 0 };
-  const move = { type: 'touchMove', x: 400, y: 450, at: 100 };
+  const start = touchStart(400, 600, 0);
+  const move = touchMove(400, 450, 100);
   const cancel = { type: 'touchCancel', at: 150 };
   assert.equal(minutesLeft(play(start, move, cancel, tick(MINUTE))), 0, 'idle stays idle');
 
   const running = drag({ toY: TWENTY_FIVE }); // 25 minutes, let go at t=120
   const interrupted = [
-    { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: 5 * MINUTE },
-    { type: 'touchMove', x: 400, y: 900, at: 5 * MINUTE + 100 },
+    touchStart(400, 600, 5 * MINUTE),
+    touchMove(400, 900, 5 * MINUTE + 100),
     { type: 'touchCancel', at: 5 * MINUTE + 150 },
   ];
   assert.equal(minutesLeft(play(running, interrupted, tick(10 * MINUTE + 120))), 15, 'Countdown untouched');
@@ -109,9 +115,9 @@ test('a Drag during a Countdown that ends on the same number leaves the Countdow
   const running = drag({ toY: TWENTY_FIVE }); // 25 minutes, let go at t=120
   const at = 4 * MINUTE + 30_000; // 20m30s left, shows 21
   const upAndBack = [
-    { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at },
-    { type: 'touchMove', x: 400, y: 580, at: at + 50 },
-    { type: 'touchEnd', x: 400, y: 600, at: at + 100 },
+    touchStart(400, 600, at),
+    touchMove(400, 580, at + 50),
+    touchEnd(400, 600, at + 100),
   ];
   // The Countdown ends at 25m + 120ms, exactly as if there had been no Drag.
   assert.equal(minutesLeft(play(running, upAndBack, tick(25 * MINUTE + 120))), 0);
@@ -121,8 +127,8 @@ test('a Drag during a Countdown that ends on the same number leaves the Countdow
 test('letting go counts where the finger lifted, even past the last move', () => {
   const tenMinutes = 0.4 * IPAD * (10 / 25);
   const flick = [
-    { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: 0 },
-    { type: 'touchEnd', x: 400, y: 600 - tenMinutes, at: 80 },
+    touchStart(400, 600, 0),
+    touchEnd(400, 600 - tenMinutes, 80),
   ];
   assert.equal(minutesLeft(play(flick)), 10);
 });
@@ -152,9 +158,9 @@ test('a Tap while Finished clears it back to a quiet 0', () => {
 test('a Drag while Finished that ends back at 0 also clears it', () => {
   const finishedTimer = [drag({ toY: TWENTY_FIVE }), tick(ENDS_AT)];
   const upAndBack = [
-    { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: ENDS_AT + MINUTE },
-    { type: 'touchMove', x: 400, y: 500, at: ENDS_AT + MINUTE + 50 },
-    { type: 'touchEnd', x: 400, y: 600, at: ENDS_AT + MINUTE + 100 },
+    touchStart(400, 600, ENDS_AT + MINUTE),
+    touchMove(400, 500, ENDS_AT + MINUTE + 50),
+    touchEnd(400, 600, ENDS_AT + MINUTE + 100),
   ];
   assert.equal(finished(play(finishedTimer, upAndBack)), false);
 });
@@ -174,9 +180,9 @@ test('a Drag while Finished sets a new number and starts a new Countdown', () =>
 
 // A finger held still on the screen from `from` until it lifts at `to`.
 const heldTap = (from, to) => [
-  { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: from },
+  touchStart(400, 600, from),
   tick(Math.round((from + to) / 2)),
-  { type: 'touchEnd', x: 400, y: 601, at: to },
+  touchEnd(400, 601, to),
 ];
 
 test('a finger held still while the Countdown reaches 0 sees the pulsing 0', () => {
@@ -195,9 +201,9 @@ test('a Drag back to the same number while the Countdown runs out leaves it Fini
   const running = drag({ toY: TWENTY_FIVE });
   const start = ENDS_AT - 20_000; // shows 1
   const upAndBack = [
-    { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: start },
-    { type: 'touchMove', x: 400, y: 570, at: start + 100 },
-    { type: 'touchEnd', x: 400, y: 600, at: ENDS_AT + 10_000 },
+    touchStart(400, 600, start),
+    touchMove(400, 570, start + 100),
+    touchEnd(400, 600, ENDS_AT + 10_000),
   ];
   assert.equal(finished(play(running, upAndBack)), true);
 });
@@ -216,9 +222,9 @@ test('during a Countdown a Tap shows the Controls and another Tap hides them', (
 
 test('a Drag never toggles the Controls, not even a long sideways Drag', () => {
   const sideways = (at) => [
-    { type: 'touchStart', x: 100, y: 600, shorterSide: IPAD, at },
-    { type: 'touchMove', x: 300, y: 600, at: at + 100 },
-    { type: 'touchEnd', x: 300, y: 600, at: at + 120 },
+    touchStart(100, 600, at),
+    touchMove(300, 600, at + 100),
+    touchEnd(300, 600, at + 120),
   ];
   assert.equal(controls(play(running(), sideways(MINUTE))).shown, false);
   assert.equal(controls(play(running(), tap(MINUTE), sideways(2 * MINUTE))).shown, true, 'and never hides them');
@@ -272,9 +278,9 @@ test('letting go of a Drag while Paused starts a fresh Countdown from the new nu
   assert.equal(minutesLeft(timer.step(fresh, tick(at + 120 + 2 * MINUTE))), 20, 'counting');
 
   const sameNumber = play(running, press('pause', pausedAt), [
-    { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at },
-    { type: 'touchMove', x: 400, y: 580, at: at + 50 },
-    { type: 'touchEnd', x: 400, y: 600, at: at + 100 },
+    touchStart(400, 600, at),
+    touchMove(400, 580, at + 50),
+    touchEnd(400, 600, at + 100),
   ]);
   assert.equal(paused(sameNumber), false, 'a Drag always means "count down from this"');
   assert.equal(minutesLeft(timer.step(sameNumber, tick(at + 100 + 10 * MINUTE))), 10);
@@ -303,7 +309,7 @@ test('the digits are not dimmed while Dragging a Paused Timer', () => {
 });
 
 test('Pause and Resume are ignored while a finger is on the Timer', () => {
-  const holding = [running(), { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: 5 * MINUTE }];
+  const holding = [running(), touchStart(400, 600, 5 * MINUTE)];
   assert.equal(paused(play(holding, press('pause', 5 * MINUTE + 50))), false);
 });
 
@@ -337,7 +343,7 @@ test('a Paused Timer comes back Paused, dimmed, at the same number', () => {
 });
 
 test('a finger that was down when the app closed is forgotten', () => {
-  const holding = play(running(), { type: 'touchStart', x: 400, y: 600, shorterSide: IPAD, at: MINUTE }, { type: 'touchMove', x: 400, y: 200, at: MINUTE + 50 });
+  const holding = play(running(), touchStart(400, 600, MINUTE), touchMove(400, 200, MINUTE + 50));
   const reopened = reopen(holding, 2 * MINUTE + 120);
   assert.equal(minutesLeft(reopened), 23, 'the half-finished Drag is dropped');
 });

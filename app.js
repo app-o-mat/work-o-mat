@@ -65,23 +65,29 @@ function apply(input) {
 
 render();
 
-// Touches become timestamped inputs. Only the first finger counts.
+// Touches become timestamped inputs that carry the screen's size in px.
+// Only the first finger counts.
+function touchInput(type, event) {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  return { type, x: event.clientX, y: event.clientY, width, height, at: Date.now() };
+}
 let activePointer = null;
 root.addEventListener('pointerdown', (event) => {
   if (activePointer !== null) return;
   activePointer = event.pointerId;
   root.setPointerCapture(event.pointerId);
-  const shorterSide = Math.min(window.innerWidth, window.innerHeight);
-  apply({ type: 'touchStart', x: event.clientX, y: event.clientY, shorterSide, at: Date.now() });
+  const input = touchInput('touchStart', event);
+  apply({ ...input, shorterSide: Math.min(input.width, input.height) });
 });
 root.addEventListener('pointermove', (event) => {
   if (event.pointerId !== activePointer) return;
-  apply({ type: 'touchMove', x: event.clientX, y: event.clientY, at: Date.now() });
+  apply(touchInput('touchMove', event));
 });
 root.addEventListener('pointerup', (event) => {
   if (event.pointerId !== activePointer) return;
   activePointer = null;
-  apply({ type: 'touchEnd', x: event.clientX, y: event.clientY, at: Date.now() });
+  apply(touchInput('touchEnd', event));
 });
 // The system took the touch (an edge swipe, a notification) or it went missing: drop it.
 function cancelTouch() {

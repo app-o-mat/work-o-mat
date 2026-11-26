@@ -113,6 +113,19 @@ body {
   opacity: 0.8;
 }
 
+/* A colour dot keeps its own colour at full strength, ringed while it's the selected one. */
+#controls button.colour {
+  opacity: 1;
+}
+
+#controls button.colour .ring {
+  display: none;
+}
+
+#controls button.colour[aria-pressed="true"] .ring {
+  display: inline;
+}
+
 #controls svg {
   display: block;
   width: 100%;
