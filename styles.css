@@ -68,6 +68,22 @@ body {
   font-size: min(43vh, 25vw);
 }
 
+/*
+  Time Left: "99:00" is five characters, about 3em, so it needs its own size. At the usual
+  size it fills about the share of the width that "99" does (30vw makes it about 90vw wide).
+  Small, it fits the center square like the small Minutes Left: 10vw makes it about 30vw wide.
+  Being five characters, its width is what limits it, so its digits are shorter than the small
+  Minutes Left's. 43vh only caps it on a very wide screen. The size changes at once, and it
+  stays centered.
+*/
+.minutes-left.time-left {
+  font-size: min(40vmin, 30vw);
+}
+
+.minutes-left.time-left.small {
+  font-size: min(43vh, 10vw);
+}
+
 /* Finished: the 0 pulses slowly and gently until a Tap clears it. */
 .minutes-left.finished {
   animation: finished-pulse 3s ease-in-out infinite;

@@ -56,6 +56,24 @@ function minutesLeft(state) {
   return Math.max(0, Math.ceil((state.endsAt - state.now) / MINUTE));
 }
 
+// The time left as MM:SS, seconds rounded up so it never disagrees with the Minutes Left on the
+// minute. Always two digits on each side, so its width never changes as it counts down.
+function formatTimeLeft(ms) {
+  const seconds = Math.ceil(ms / 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
+}
+
+// The Time Left shows in place of the Minutes Left while the Controls are showing.
+function timeLeft(state) {
+  if (!state.controlsShown) return null;
+  // While a Drag sets the time it shows whole minutes, so the format doesn't jump mid-gesture.
+  if (isSettingTime(state)) return formatTimeLeft(state.touch.minutes * MINUTE);
+  if (isRunning(state)) return formatTimeLeft(state.endsAt - state.now);
+  if (state.pausedLeft !== null) return formatTimeLeft(state.pausedLeft);
+  return null;
+}
+
 // Saved state is trusted only if it's something this Timer could have produced at `now`.
 // The Countdown and the Ink are checked separately, so bad data in one doesn't lose the other.
 
@@ -177,6 +195,7 @@ export const timer = {
   view(state) {
     return {
       minutesLeft: minutesLeft(state),
+      timeLeft: timeLeft(state),
       finished: isFinished(state) && !isSettingTime(state),
       paused: state.pausedLeft !== null && !isSettingTime(state),
       small: makesRoomForInk(state),

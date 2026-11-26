@@ -43,7 +43,7 @@ const drawControls = mountControls({
 });
 // Restored after sleep, closing or an update, caught up with the time that passed.
 let state = current.tool.restore(load(stateKey(current.tool)), Date.now());
-let lastSaved = JSON.stringify(current.tool.saveable(state));
+let lastSaved = current.tool.saveable(state);
 const keepAwake = createWakeLock();
 
 function render() {
@@ -55,10 +55,13 @@ function render() {
 
 function apply(input) {
   state = current.tool.step(state, input);
-  const saveable = JSON.stringify(current.tool.saveable(state));
-  if (saveable !== lastSaved) {
+  // A Tool keeps the parts it hasn't changed as they were, so comparing each part by identity
+  // finds a change without turning all the Ink into JSON several times a second.
+  const saveable = current.tool.saveable(state);
+  const changed = Object.keys(saveable).some((key) => !Object.is(saveable[key], lastSaved[key]));
+  if (changed) {
     lastSaved = saveable;
-    save(stateKey(current.tool), current.tool.saveable(state));
+    save(stateKey(current.tool), saveable);
   }
   render();
 }
@@ -98,8 +101,10 @@ function cancelTouch() {
 root.addEventListener('pointercancel', (event) => event.pointerId === activePointer && cancelTouch());
 root.addEventListener('lostpointercapture', (event) => event.pointerId === activePointer && cancelTouch());
 
+// The ticks aren't lined up with the clock's seconds, so they come often enough that the Time
+// Left never visibly skips or lingers on a second.
 const tick = () => apply({ type: 'tick', at: Date.now() });
-setInterval(tick, 1000);
+setInterval(tick, 250);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') apply({ type: 'visible', at: Date.now() });
   else cancelTouch();

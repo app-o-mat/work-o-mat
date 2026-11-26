@@ -30,8 +30,12 @@ The Tool that counts down a number of minutes you set by Dragging. It's a single
 _Avoid_: pomodoro
 
 **Minutes Left**:
-The whole number the Timer shows, which is the time remaining rounded up to the next minute. Seconds are never shown.
+The whole number the Timer shows, which is the time remaining rounded up to the next minute. Seconds appear only as the Time Left.
 _Avoid_: time, duration, counter
+
+**Time Left**:
+The time remaining as minutes and seconds (`MM:SS`, seconds rounded up), shown in place of the Minutes Left while the Controls are showing during a Countdown or while Paused. While a Drag sets the time with the Controls showing, it shows the number being set as `MM:00`.
+_Avoid_: clock, seconds, timestamp
 
 **Countdown**:
 The Timer when it's running towards zero. Letting go of a Drag above zero starts or restarts it, and Dragging during it changes the Minutes Left.

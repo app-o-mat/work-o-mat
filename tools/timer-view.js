@@ -10,7 +10,10 @@ export function mountTimerView(root) {
   const drawInk = mountInk(settled, latest);
 
   return function render(view) {
-    minutesLeft.textContent = String(view.minutesLeft);
+    // The shell ticks four times a second, so the text is only replaced when it changes.
+    const text = view.timeLeft ?? String(view.minutesLeft);
+    if (minutesLeft.textContent !== text) minutesLeft.textContent = text;
+    minutesLeft.classList.toggle('time-left', view.timeLeft !== null);
     minutesLeft.classList.toggle('finished', view.finished);
     minutesLeft.classList.toggle('paused', view.paused);
     minutesLeft.classList.toggle('small', view.small);
