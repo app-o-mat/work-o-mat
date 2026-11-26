@@ -30,7 +30,7 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 //   touch   the finger currently down (a Tap until it moves far enough to be a Drag), or null.
 //           It remembers whether the Timer was running or Finished when the finger went down.
 //           While the Pen is on, it holds the Stroke in progress, which counts once it's a Drag.
-//   controlsShown  whether a Tap has shown the Controls
+//   controlsShown  whether the Controls are showing (a Tap or the Controls Button shows or hides them)
 //   penColor  the name of the Pen's color, or null while the Pen is off
 //   strokes  the finished Strokes, oldest first, each { color: name, points: [{ x, y }] }.
 //            Points are relative to the screen's center, in units of its shorter side.
@@ -118,9 +118,13 @@ function isValidSavedInk({ strokes, setAside }) {
   return setAside === null || (isValidInk(setAside) && setAside.length > 0 && strokes.length === 0);
 }
 
-// The Controls' buttons for the Timer as it is now, in order.
+// The Controls' buttons for the Timer as it is now, in order. The Controls Button is always
+// there: on its own while the Controls are hidden, and first among their buttons while they're
+// showing. Its label says what a press does.
 function buttonsFor(state) {
-  const buttons = [];
+  const label = state.controlsShown ? 'Hide the Controls' : 'Show the Controls';
+  const buttons = [{ name: 'controls', label }];
+  if (!state.controlsShown) return buttons;
   if (isRunning(state)) buttons.push('pause');
   if (state.pausedLeft !== null) buttons.push('resume');
   // Each dot's label says what a press does: the ringed one, the Pen's color, turns the Pen off.
@@ -195,10 +199,9 @@ export const timer = {
     return timer.step({ ...fresh, ...countdown, ...ink }, { type: 'visible', at: now });
   },
 
+  // Reaching Finished leaves the Controls and the Pen as they were.
   step(previous, input) {
-    const next = respond({ ...previous, now: input.at }, input);
-    // The Controls hide while the Timer is Finished, leaving the pulsing 0 with only the hint.
-    return next.controlsShown && isFinished(next) ? { ...next, controlsShown: false } : next;
+    return respond({ ...previous, now: input.at }, input);
   },
 
   view(state) {
@@ -254,6 +257,8 @@ function respond(state, input) {
     }
     case 'button':
       if (state.touch) return state; // a finger is on the Timer: let that touch finish first
+      // The Controls Button only ever shows or hides the Controls.
+      if (input.button === 'controls') return { ...state, controlsShown: !state.controlsShown };
       if (input.button === 'pause' && isRunning(state)) {
         return { ...state, endsAt: null, pausedLeft: state.endsAt - state.now };
       }

@@ -131,17 +131,21 @@ body {
 /*
   Controls: a slim strip of dim icons along the bottom, inside the safe area, with no
   labels or backdrop. Only the buttons catch touches; a Drag anywhere else reaches the Tool.
+  The strip is always on screen: while the Controls are hidden it holds only the Controls
+  Button, centered.
 
   Each button is a 72px tap zone with an 8px gap between them. When the strip is wider than
   the safe area (an iPhone in portrait), the gap shrinks first, then the buttons narrow evenly,
   never below 44px (Apple's minimum touch target). They stay 72px tall, so the row always
   matches the top line's. --buttons is how many there are, set by the Controls when they draw
-  (6 at most). It counts only the Tool's buttons, as the Tool Picker is hidden with one Tool.
+  (7 at most: the Controls Button, Pause or Resume, three color dots, Undo and Clear; 7 x 44px
+  fits an iPhone in portrait). It counts only the Tool's buttons, as the Tool Picker is hidden
+  with one Tool.
 */
 #controls {
   --room: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
-  --gap: clamp(0px, (var(--room) - var(--buttons, 6) * 72px) / (var(--buttons, 6) - 1), 8px);
-  --button: clamp(44px, var(--room) / var(--buttons, 6), 72px);
+  --gap: clamp(0px, (var(--room) - var(--buttons, 7) * 72px) / (var(--buttons, 7) - 1), 8px);
+  --button: clamp(44px, var(--room) / var(--buttons, 7), 72px);
   position: fixed;
   left: 0;
   right: 0;
@@ -153,7 +157,6 @@ body {
   pointer-events: none;
 }
 
-#controls[hidden],
 #tool-picker[hidden] {
   display: none;
 }

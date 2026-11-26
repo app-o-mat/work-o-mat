@@ -27,15 +27,16 @@ At 0, the words "Swipe up to set timer" show at the top as a reminder. They go a
 
 ### The Controls
 
-- **Tap** anywhere (a touch that barely moves) to show the Controls, a strip of dim buttons along the bottom. Tap again to hide them. A Drag never shows or hides them.
+- **The Controls Button**, a small, dim button with a wrench icon, is always on screen. While the Controls are hidden it sits alone at the bottom center: tap it to show the Controls, a strip of dim buttons along the bottom. Once they're showing, it's the left-most of their buttons, and tapping it hides them again. It never changes the time, and never stops Finished.
+- A **Tap** anywhere (a touch that barely moves) also shows or hides the Controls. A Drag never shows or hides them.
 - While the Controls are showing during a Countdown, the exact time left shows small at the top as `MM:SS`.
 - **Pause** freezes the Countdown and dims the digits. **Resume** carries on from where it stopped. Dragging while Paused and letting go above 0 starts a fresh Countdown instead.
 
 ### Finished
 
-When the Countdown reaches 0, the Controls hide and the 0 pulses slowly.
+When the Countdown reaches 0, the 0 pulses slowly. The Controls stay as they were, showing or hidden, and you can still show or hide them with the Controls Button. The exact time left doesn't show while Finished.
 
-- **Tap** to stop the pulsing and go back to a quiet 0.
+- **Tap** to stop the pulsing and go back to a quiet 0. The Controls stay as they are.
 - Or **Drag** to set a new number and start the next Countdown straight away. With the Pen on, see below.
 
 ### Sleep, closing and updates
@@ -48,7 +49,7 @@ When the Countdown reaches 0, the Controls hide and the 0 pulses slowly.
 
 You can jot down what you're working on, straight onto the Timer's background, underneath the number.
 
-- **Turn the Pen on:** Tap to show the Controls, then tap one of the three color dots (light, red or gray). The dot gets a ring, and the number shrinks to the middle of the screen to make room.
+- **Turn the Pen on:** show the Controls, then tap one of the three color dots (light, red or gray). The dot gets a ring, and the number shrinks to the middle of the screen to make room.
 - **Write:** with the Pen on, every touch that moves lays down Ink, like a marker. It never changes the time. A finger and an Apple Pencil work the same way.
 - **Change color:** tap another dot.
 - **Turn the Pen off:** tap the ringed dot. Drags set the time again.
@@ -57,10 +58,10 @@ You can jot down what you're working on, straight onto the Timer's background, u
 
 While the Pen is on, a Tap still shows or hides the Controls and never leaves a dot. So you can hide the Controls, write on a clean screen, and Tap to get them back.
 
-The Pen and the Countdown don't affect each other. Reaching Finished leaves the Pen on, and writing while Finished leaves the 0 pulsing. With the Pen on, starting the next Countdown takes four steps:
+The Pen and the Countdown don't affect each other. Reaching Finished leaves the Pen on and the Controls as they were, and writing while Finished leaves the 0 pulsing. With the Pen on, starting the next Countdown takes these steps:
 
 1. Tap to stop the pulsing.
-2. Tap to show the Controls.
+2. If the Controls are hidden, tap the Controls Button to show them.
 3. Tap the ringed dot to turn the Pen off.
 4. Drag to set the time.
 
