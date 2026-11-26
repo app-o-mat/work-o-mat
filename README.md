@@ -23,7 +23,7 @@ Open Work-o-mat from the home screen. From then on it works with no network at a
 
 The number shows whole minutes, rounded up, so 25 shows 25 straight away and 0 arrives exactly when time is up. There are no sounds and no vibrations.
 
-At 0, the words "Swipe up to set timer" show at the top as a reminder. They go as soon as a Drag starts.
+At 0, the words "Swipe up to set timer" show at the top as a reminder. They go as soon as a Drag starts. While the Pen is on, "Inking" shows there instead.
 
 ### The Controls
 

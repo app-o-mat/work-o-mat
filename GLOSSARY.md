@@ -9,7 +9,7 @@ One full-screen thing work-o-mat does. You are always in exactly one Tool.
 _Avoid_: mode, screen, app, page
 
 **Controls**:
-The layer that the Controls Button shows or hides on top of the current Tool. It's hidden by default.
+The layer that the Controls Button, or a Tap, shows or hides on top of the current Tool. It's hidden by default.
 _Avoid_: menu, toolbar, overlay
 
 **Controls Button**:
@@ -24,7 +24,7 @@ _Avoid_: nav, menu, switcher
 A touch that barely moves (under about 10 px) before it lifts, while the Pen is off. Anything that moves further is a Drag. While the Pen is on there are no Taps: every touch is a Stroke.
 
 **Drag**:
-A touch that moves vertically far enough not to be a Tap.
+A touch, while the Pen is off, that moves far enough in any direction not to be a Tap. Only its vertical movement sets the Minutes Left.
 _Avoid_: swipe, scroll
 
 ## Timer
@@ -58,7 +58,7 @@ The state when a Countdown has reached zero. The 0 pulses slowly until a Tap or 
 _Avoid_: done, expired, alarm
 
 **Ink**:
-What you've written with your finger on the Timer's background, underneath the Minutes Left. It stays until you clear it.
+What you've written with your finger or an Apple Pencil on the Timer's background, underneath the Minutes Left. It stays until you clear it.
 _Avoid_: drawing, sketch, notes, doodle, marker
 
 **Pen**:

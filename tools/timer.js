@@ -86,7 +86,7 @@ function timeLeft(state) {
 const PEN_LABEL = 'Inking';
 const penLabel = (state) => (isPenOn(state) ? PEN_LABEL : null);
 
-// Whenever the Timer shows 0, a hint at the top says how to set it. It goes the moment a touch
+// Whenever the Timer shows 0, the Hint at the top says how to set it. It goes the moment a touch
 // becomes a Drag, and stays gone until that touch lifts. While the Pen is on every touch writes
 // instead, so there's no Hint then: the Pen Label has the top line.
 // The words say "Swipe" because that's the owner's wording for people; in code it's a Drag.

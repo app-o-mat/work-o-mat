@@ -107,7 +107,7 @@ body {
   white-space: nowrap;
 }
 
-/* Finished: the 0 pulses slowly and gently until a Tap clears it. */
+/* Finished: the 0 pulses slowly and gently until a Tap or a Drag clears it. */
 .minutes-left.finished {
   animation: finished-pulse 3s ease-in-out infinite;
 }
@@ -131,7 +131,7 @@ body {
 
 /*
   Controls: a slim strip of dim icons along the bottom, inside the safe area, with no
-  labels or backdrop. Only the buttons catch touches; a Drag anywhere else reaches the Tool.
+  labels or backdrop. Only the buttons catch touches; a touch anywhere else reaches the Tool.
   The strip is always on screen: while the Controls are hidden it holds only the Controls
   Button, centered.
 
