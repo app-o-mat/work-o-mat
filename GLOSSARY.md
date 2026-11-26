@@ -34,7 +34,7 @@ The whole number the Timer shows, which is the time remaining rounded up to the 
 _Avoid_: time, duration, counter
 
 **Time Left**:
-The time remaining as minutes and seconds (`MM:SS`, seconds rounded up), shown in place of the Minutes Left while the Controls are showing during a Countdown or while Paused. While a Drag sets the time with the Controls showing, it shows the number being set as `MM:00`.
+The time remaining as minutes and seconds (`MM:SS`, seconds rounded up), shown small at the top of the screen, beside the Minutes Left, while the Controls are showing during a Countdown or while Paused. While a Drag sets the time with the Controls showing, it shows the number being set as `MM:00`.
 _Avoid_: clock, seconds, timestamp
 
 **Countdown**:

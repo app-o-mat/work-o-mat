@@ -64,7 +64,7 @@ function formatTimeLeft(ms) {
   return `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
 }
 
-// The Time Left shows in place of the Minutes Left while the Controls are showing.
+// The Time Left shows small at the top, beside the Minutes Left, while the Controls are showing.
 function timeLeft(state) {
   if (!state.controlsShown) return null;
   // While a Drag sets the time it shows whole minutes, so the format doesn't jump mid-gesture.

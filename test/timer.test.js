@@ -919,7 +919,7 @@ test('the screen is kept awake only while a Countdown is running', () => {
 
 const timeLeft = (state) => timer.view(state).timeLeft;
 
-test('during a Countdown a Tap shows the Time Left as MM:SS, seconds rounded up, and another Tap goes back to the Minutes Left', () => {
+test('during a Countdown a Tap shows the Time Left as MM:SS, seconds rounded up, and another Tap hides it again', () => {
   // running() ends at ENDS_AT; tap(at) lifts at at + 120.
   assert.equal(timeLeft(play(running())), null, 'the Controls are hidden by default');
   const shown = play(running(), tap(MINUTE)); // lifts at MINUTE + 120: exactly 24 minutes left
@@ -936,7 +936,7 @@ test('while Paused with the Controls showing, the frozen time left shows as MM:S
   assert.equal(timeLeft(pausedTimer), '19:30');
   assert.equal(timeLeft(playFrom(pausedTimer, tick(pausedAt + 30 * MINUTE))), '19:30', 'frozen');
   assert.equal(paused(pausedTimer), true, 'dimmed as usual');
-  assert.equal(timeLeft(playFrom(pausedTimer, tap(pausedAt + MINUTE))), null, 'hiding the Controls brings back the Minutes Left');
+  assert.equal(timeLeft(playFrom(pausedTimer, tap(pausedAt + MINUTE))), null, 'hiding the Controls hides the Time Left');
   assert.equal(minutesLeft(playFrom(pausedTimer, tap(pausedAt + MINUTE))), 20);
 });
 
@@ -987,11 +987,11 @@ test('reaching Finished hides the Controls and with them the Time Left, leaving 
   assert.equal(timeLeft(playFrom(finishedTimer, tap(ENDS_AT + MINUTE))), null, 'a Tap only clears Finished');
 });
 
-test('the Time Left shows the same with the Pen on, small exactly when the Minutes Left would be, and leaves the Pen and Ink alone', () => {
+test('the Time Left shows the same with the Pen on, and leaves the Pen, the Ink and the small Minutes Left alone', () => {
   const penOnRunning = play(running(), penOn(MINUTE)); // the Controls show from MINUTE + 120
   assert.equal(timeLeft(penOnRunning), '24:00');
   assert.equal(small(penOnRunning), true);
-  assert.equal(small(play(running(), tap(MINUTE))), false, 'and big with the Pen off and no Ink');
+  assert.equal(small(play(running(), tap(MINUTE))), false, 'the Minutes Left are big with the Pen off and no Ink');
 
   const written = playFrom(penOnRunning, stroke(RIGHT_THEN_DOWN, { at: 2 * MINUTE }));
   assert.equal(timeLeft(written), '23:00', 'a Stroke never changes it'); // finished at 2m 0.3s: 22m 59.82s left
@@ -1000,7 +1000,7 @@ test('the Time Left shows the same with the Pen on, small exactly when the Minut
 
   const penOffWithInk = playFrom(written, press('stop', 3 * MINUTE));
   assert.equal(timeLeft(penOffWithInk), '22:01'); // 22m 0.12s left
-  assert.equal(small(penOffWithInk), true, 'Ink showing keeps both small');
+  assert.equal(small(penOffWithInk), true, 'Ink showing keeps the Minutes Left small');
 });
 
 test('a tick keeps every part of what gets saved exactly as it was, so the shell can find changes by identity', () => {
@@ -1008,4 +1008,15 @@ test('a tick keeps every part of what gets saved exactly as it was, so the shell
   const before = timer.saveable(written);
   const after = timer.saveable(playFrom(written, tick(3 * MINUTE), tick(3 * MINUTE + 250)));
   for (const key of Object.keys(before)) assert.ok(Object.is(before[key], after[key]), key);
+});
+
+test('while the Time Left shows, the Minutes Left still show the whole number of minutes beside it', () => {
+  const shown = play(running(), tap(MINUTE));
+  const at23m37 = playFrom(shown, tick(ENDS_AT - 23 * MINUTE - 37_000));
+  assert.equal(timeLeft(at23m37), '23:37');
+  assert.equal(minutesLeft(at23m37), 24);
+  const started = play(tap(0), drag({ toY: TWENTY_FIVE, at: 200 })); // let go at 320
+  const at24m59 = playFrom(started, tick(1_320)); // 24m 59s left
+  assert.equal(timeLeft(at24m59), '24:59');
+  assert.equal(minutesLeft(at24m59), 25);
 });

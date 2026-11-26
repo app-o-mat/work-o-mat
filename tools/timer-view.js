@@ -6,14 +6,18 @@ export function mountTimerView(root) {
   settled.className = latest.className = 'ink';
   const minutesLeft = document.createElement('div');
   minutesLeft.className = 'minutes-left';
-  root.replaceChildren(settled, latest, minutesLeft);
+  const timeLeft = document.createElement('div');
+  timeLeft.className = 'time-left';
+  timeLeft.hidden = true;
+  root.replaceChildren(settled, latest, minutesLeft, timeLeft);
   const drawInk = mountInk(settled, latest);
 
   return function render(view) {
-    // The shell ticks four times a second, so the text is only replaced when it changes.
-    const text = view.timeLeft ?? String(view.minutesLeft);
-    if (minutesLeft.textContent !== text) minutesLeft.textContent = text;
-    minutesLeft.classList.toggle('time-left', view.timeLeft !== null);
+    // The shell ticks four times a second, so text is only replaced when it changes.
+    const minutes = String(view.minutesLeft);
+    if (minutesLeft.textContent !== minutes) minutesLeft.textContent = minutes;
+    timeLeft.hidden = view.timeLeft === null;
+    if (view.timeLeft !== null && timeLeft.textContent !== view.timeLeft) timeLeft.textContent = view.timeLeft;
     minutesLeft.classList.toggle('finished', view.finished);
     minutesLeft.classList.toggle('paused', view.paused);
     minutesLeft.classList.toggle('small', view.small);

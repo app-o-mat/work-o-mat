@@ -69,19 +69,31 @@ body {
 }
 
 /*
-  Time Left: "99:00" is five characters, about 3em, so it needs its own size. At the usual
-  size it fills about the share of the width that "99" does (30vw makes it about 90vw wide).
-  Small, it fits the center square like the small Minutes Left: 10vw makes it about 30vw wide.
-  Being five characters, its width is what limits it, so its digits are shorter than the small
-  Minutes Left's. 43vh only caps it on a very wide screen. The size changes at once, and it
-  stays centered.
+  Time Left: small, centered at the top, beside the Minutes Left rather than in place of them.
+  It mirrors the Controls strip: 12px inside the top safe area, centered in a 56px row, dim
+  like the Controls' icons. 40px gives digits about as tall as the icons (28px). Its size never
+  changes, and it lets touches through to the Timer.
 */
-.minutes-left.time-left {
-  font-size: min(40vmin, 30vw);
+.time-left {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: env(safe-area-inset-left);
+  right: env(safe-area-inset-right);
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 40px;
+  line-height: 1;
+  opacity: 0.45;
+  pointer-events: none;
 }
 
-.minutes-left.time-left.small {
-  font-size: min(43vh, 10vw);
+.time-left[hidden] {
+  display: none;
 }
 
 /* Finished: the 0 pulses slowly and gently until a Tap clears it. */
