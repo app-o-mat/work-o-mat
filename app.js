@@ -5,6 +5,7 @@ import { timer } from './tools/timer.js';
 import { mountTimerView } from './tools/timer-view.js';
 import { mountControls } from './controls.js';
 import { createWakeLock } from './wake-lock.js';
+import { footerText } from './footer.js';
 
 const tools = [{ tool: timer, mountView: mountTimerView }];
 
@@ -151,17 +152,19 @@ async function registerServiceWorker() {
   }
 }
 
-// The version running shows small in the bottom-right corner, so you can see when an update
-// has taken over. It comes from the service worker that served the page, which holds VERSION.
-// On the very first visit no worker serves the page yet, so the corner stays empty.
-function showVersion(text) {
-  document.getElementById('version').textContent = text;
+// The Footer shows the version running, so you can see when an update has taken over.
+// It comes from the service worker that served the page, which holds VERSION.
+// On the very first visit no worker serves the page yet, so the Footer stays empty.
+let version;
+function showVersion(value) {
+  version = value;
+  document.getElementById('footer').textContent = footerText({ version });
 }
 function askVersion() {
   const worker = navigator.serviceWorker.controller;
   if (!worker) return;
   const channel = new MessageChannel();
-  channel.port1.onmessage = (event) => showVersion(`v${event.data}`);
+  channel.port1.onmessage = (event) => showVersion(event.data);
   worker.postMessage('version', [channel.port2]);
 }
 

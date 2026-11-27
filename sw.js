@@ -7,7 +7,7 @@
 // and reloads the page, so the page runs the latest files.
 
 // When you change VERSION, change the number in the README's Version section to match (ADR 0003).
-const VERSION = 34;
+const VERSION = 35;
 
 const FILES = [
   './',
@@ -15,6 +15,7 @@ const FILES = [
   'app.js',
   'controls.js',
   'wake-lock.js',
+  'footer.js',
   'tools/timer.js',
   'tools/timer-view.js',
   'manifest.webmanifest',
@@ -84,7 +85,7 @@ function serveFromCache() {
 
   self.addEventListener('message', (event) => {
     if (event.data === 'take-over') self.skipWaiting();
-    // The page asks which version served it, to show it in the corner.
+    // The page asks which version served it, to show it in the Footer.
     if (event.data === 'version') event.ports[0]?.postMessage(VERSION);
   });
 

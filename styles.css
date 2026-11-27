@@ -209,10 +209,10 @@ body {
 }
 
 /*
-  The version, tiny and dim in the bottom-right corner, below the Controls' buttons (which sit
+  The Footer, tiny and dim in the bottom-right corner, below the Controls' buttons (which sit
   12px inside the bottom safe area). It lets touches through to the Timer.
 */
-#version {
+#footer {
   position: fixed;
   right: calc(env(safe-area-inset-right) + 8px);
   bottom: calc(env(safe-area-inset-bottom) + 2px);
