@@ -4,7 +4,15 @@ A calm, offline timer for the iPad and iPhone, installed on the home screen. The
 
 It has one Tool so far, the Timer. The words used below (Tap, Drag, Countdown, Pen, Ink…) are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
+## Version
+
+**Version 34.** An installed copy shows the version it's running as `v34` in its bottom-right corner, so you can tell whether it has updated.
+
 ## Install
+
+It's running in [GitHub Pages](https://app-o-mat.github.io/work-o-mat/). You could go there and add to Home Screen.
+
+The entire app is client-side and sends no data to the server, but if you want to self host:
 
 1. Put this folder, as it is, on any static HTTPS host. It can sit at the root or in a subpath, and there's no build step.
 2. Open the address in Safari on the iPad or iPhone.
@@ -72,6 +80,6 @@ Ink keeps its size and stays centered when you rotate the device, and anything t
 - **No dependencies and no build step.** Everything is plain HTML, CSS and JavaScript modules, and the folder is deployed as it is. See [`docs/adr/0001-no-dependencies.md`](docs/adr/0001-no-dependencies.md).
 - **Tests:** run `node --test`. They cover the Timer's state machine (`tools/timer.js`), which holds all of its behavior. The shell, drawing and service worker are checked by hand on a device.
 - **Running it locally:** serve the folder from `localhost` with any static server, for example `python3 -m http.server`. On `localhost` there's no offline cache, so a reload always shows the latest files.
-- **Deploying:** bump `VERSION` in `sw.js` whenever a served file changes, and add any new file to its list. Otherwise installed copies keep the old code. See [`docs/adr/0002-offline-cache-with-manual-version.md`](docs/adr/0002-offline-cache-with-manual-version.md).
+- **Deploying:** bump `VERSION` in `sw.js` whenever a served file changes, and add any new file to its list. Otherwise installed copies keep the old code. See [`docs/adr/0002-offline-cache-with-manual-version.md`](docs/adr/0002-offline-cache-with-manual-version.md). Change the number in the Version section of this README to match, see [`docs/adr/0003-version-in-readme.md`](docs/adr/0003-version-in-readme.md).
 - **Icons:** `node scripts/make-icons.js` regenerates the home-screen icons in `icons/`.
 - **Working on it with an agent:** see [`AGENTS.md`](AGENTS.md).
