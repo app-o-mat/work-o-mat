@@ -40,7 +40,10 @@ const drawControls = mountControls({
   buttons: document.getElementById('tool-buttons'),
   toolPicker: document.getElementById('tool-picker'),
   toolCount: tools.length,
-  onPress: (button) => apply({ type: 'button', button, at: Date.now() }),
+  onPress: (button) => {
+    apply({ type: 'button', button, at: Date.now() });
+    wakeLock.tryAgain();
+  },
 });
 // Restored after sleep, closing or an update, caught up with the time that passed.
 let state = current.tool.restore(load(stateKey(current.tool)), Date.now());
@@ -127,6 +130,7 @@ root.addEventListener('pointerup', (event) => {
   if (event.pointerId !== activePointer) return;
   activePointer = null;
   apply(touchInput('touchEnd', event));
+  wakeLock.tryAgain();
 });
 // With Scribble on (iPadOS turns Apple Pencil handwriting into text), the system claims some fast
 // Pencil touches before they reach the page, so those Strokes never start. Canceling the touch
