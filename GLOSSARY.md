@@ -36,6 +36,10 @@ _Avoid_: wake lock, sleep, screen timeout, idle timer
 The app holding Auto-Lock off, which it asks iOS for while a Countdown runs. iOS can refuse, and before iOS 18.4 the app can't ask at all.
 _Avoid_: wake lock, screen on, awake, keep-alive, no-sleep
 
+**Try Again**:
+The button in the Footer, after iOS refused Auto-Lock Paused, that asks iOS again from a tap. It shows only while the Controls are showing.
+_Avoid_: retry, link, refresh
+
 **Tap**:
 A touch that barely moves (under about 10 px) before it lifts, while the Pen is off. Anything that moves further is a Drag. While the Pen is on there are no Taps: every touch is a Stroke.
 

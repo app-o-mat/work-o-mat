@@ -5,7 +5,7 @@ import { timer } from './tools/timer.js';
 import { mountTimerView } from './tools/timer-view.js';
 import { mountControls } from './controls.js';
 import { createWakeLock } from './wake-lock.js';
-import { footerText, footerSpoken } from './footer.js';
+import { footerParts } from './footer.js';
 
 const tools = [{ tool: timer, mountView: mountTimerView }];
 
@@ -47,17 +47,39 @@ let state = current.tool.restore(load(stateKey(current.tool)), Date.now());
 let lastSaved = current.tool.saveable(state);
 
 // What the Footer shows: the version running, and while the Controls are showing, whether
-// Auto-Lock is Paused. Each arrives on its own, so the Footer is redrawn whenever one changes.
+// Auto-Lock is Paused, with Try Again after a refusal. Each arrives on its own, so the
+// Footer is redrawn whenever one changes.
 const footer = { autoLock: 'not-asked', controlsShown: false, version: undefined };
-const footerShown = document.querySelector('#footer [aria-hidden]');
-const footerSpokenText = document.querySelector('#footer .spoken');
+const footerElement = document.getElementById('footer');
+let footerDrawn = '';
 function drawFooter(change) {
   Object.assign(footer, change);
-  footerShown.textContent = footerText(footer);
-  footerSpokenText.textContent = footerSpoken(footer);
+  const parts = footerParts(footer);
+  // Rebuild only when the parts change, so Try Again is never replaced under the finger.
+  const key = JSON.stringify(parts);
+  if (key === footerDrawn) return;
+  footerDrawn = key;
+  footerElement.replaceChildren(...parts.map(createFooterPart));
+}
+function createFooterPart({ text, spoken, button }) {
+  const element = document.createElement(button ? 'button' : 'span');
+  element.textContent = text;
+  if (button) {
+    element.type = 'button';
+    element.dataset.button = button;
+  } else if (!spoken) {
+    element.setAttribute('aria-hidden', 'true');
+  }
+  return element;
 }
 
-const keepAwake = createWakeLock((autoLock) => drawFooter({ autoLock }));
+const wakeLock = createWakeLock((autoLock) => drawFooter({ autoLock }));
+const keepAwake = wakeLock.keepAwake;
+// The Footer sits outside the Tool, so tapping Try Again never reaches the Timer: it can't
+// show or hide the Controls, lay Ink or set the time.
+footerElement.addEventListener('click', (event) => {
+  if (event.target.closest('button')?.dataset.button === 'try-again') wakeLock.tryAgain();
+});
 
 function render() {
   const view = current.tool.view(state);

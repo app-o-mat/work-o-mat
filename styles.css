@@ -210,9 +210,8 @@ body {
 
 /*
   The Footer, tiny and dim in the bottom-right corner, below the Controls' buttons (which sit
-  12px inside the bottom safe area). It lets touches through to the Timer, and never wraps.
-  What it shows is hidden from VoiceOver; what VoiceOver reads (the Auto-Lock status alone)
-  sits beside it, invisible.
+  12px inside the bottom safe area). It lets touches through to the Timer, except on Try Again,
+  and never wraps.
 */
 #footer {
   position: fixed;
@@ -223,10 +222,21 @@ body {
   opacity: 0.3;
   pointer-events: none;
 }
-#footer .spoken {
+
+/* Try Again looks like the rest of the Footer, underlined to show it can be tapped. */
+#footer button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  pointer-events: auto;
+}
+/* An invisible tap area, much bigger than the 10px words, that doesn't move anything. */
+#footer button::before {
+  content: '';
   position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  inset: -16px -12px;
 }

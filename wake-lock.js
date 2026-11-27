@@ -1,6 +1,7 @@
 // Pauses Auto-Lock while the current Tool's view asks for it. It makes no decisions:
 // the shell calls keepAwake(view.keepAwake) on every redraw, including when the app
-// returns to the front (the system drops the pause whenever the app is hidden).
+// returns to the front (the system drops the pause whenever the app is hidden), and
+// tryAgain() when Try Again in the Footer is tapped.
 // Before iOS/iPadOS 18.4 the app can't ask in home-screen apps; failures are silent here,
 // but each change of situation is reported, so the Footer can show it:
 //   'not-asked'   not asked for, or asked and not yet granted
@@ -45,8 +46,10 @@ export function createWakeLock(onChange) {
           report();
         });
         lock = sentinel;
-      } catch {
+      } catch (error) {
         refused = true; // not allowed or not supported: the screen just sleeps as usual
+        // Web Inspector shows why, which the Footer can't.
+        console.warn(`Auto-Lock not paused: ${error?.name}: ${error?.message}`);
       } finally {
         requesting = false;
       }
@@ -59,9 +62,18 @@ export function createWakeLock(onChange) {
     }
   }
 
-  return function keepAwake(value) {
-    if (value !== wanted) refused = false;
-    wanted = value;
-    sync();
+  return {
+    keepAwake(value) {
+      if (value !== wanted) refused = false;
+      wanted = value;
+      sync();
+    },
+    // Try Again: ask once more, straight away, so the request happens inside the tap.
+    // Only after a refusal, so a tap can never start a loop of asking.
+    tryAgain() {
+      if (!wanted || !refused) return;
+      refused = false;
+      sync();
+    },
   };
 }
