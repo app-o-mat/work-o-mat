@@ -20,9 +20,21 @@ _Avoid_: menu, toolbar, overlay
 The one button that is always on screen: it shows the Controls, or hides them once they're showing. It sits at the bottom center while the Controls are hidden, and first among their buttons while they're showing.
 _Avoid_: wrench, tools icon, menu button, toggle
 
+**Footer**:
+The tiny, dim line in the bottom-right corner. It always shows the version running, and while the Controls are showing it also shows whether Auto-Lock is Paused, before the version and a dot.
+_Avoid_: status bar, version label, corner
+
 **Tool Picker**:
 The part of the Controls that switches between Tools. It's absent while only one Tool exists.
 _Avoid_: nav, menu, switcher
+
+**Auto-Lock**:
+The iOS feature, set in Settings → Display & Brightness, that dims and locks the screen after it's been left alone for a while. The app can't read or change the setting, only pause it.
+_Avoid_: wake lock, sleep, screen timeout, idle timer
+
+**Auto-Lock Paused**:
+The app holding Auto-Lock off, which it asks iOS for while a Countdown runs. iOS can refuse, and before iOS 18.4 the app can't ask at all.
+_Avoid_: wake lock, screen on, awake, keep-alive, no-sleep
 
 **Tap**:
 A touch that barely moves (under about 10 px) before it lifts, while the Pen is off. Anything that moves further is a Drag. While the Pen is on there are no Taps: every touch is a Stroke.
