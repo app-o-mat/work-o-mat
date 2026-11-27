@@ -5,7 +5,7 @@ import { timer } from './tools/timer.js';
 import { mountTimerView } from './tools/timer-view.js';
 import { mountControls } from './controls.js';
 import { createWakeLock } from './wake-lock.js';
-import { footerText } from './footer.js';
+import { footerText, footerSpoken } from './footer.js';
 
 const tools = [{ tool: timer, mountView: mountTimerView }];
 
@@ -45,12 +45,25 @@ const drawControls = mountControls({
 // Restored after sleep, closing or an update, caught up with the time that passed.
 let state = current.tool.restore(load(stateKey(current.tool)), Date.now());
 let lastSaved = current.tool.saveable(state);
-const keepAwake = createWakeLock();
+
+// What the Footer shows: the version running, and while the Controls are showing, whether
+// Auto-Lock is Paused. Each arrives on its own, so the Footer is redrawn whenever one changes.
+const footer = { autoLock: 'not-asked', controlsShown: false, version: undefined };
+const footerShown = document.querySelector('#footer [aria-hidden]');
+const footerSpokenText = document.querySelector('#footer .spoken');
+function drawFooter(change) {
+  Object.assign(footer, change);
+  footerShown.textContent = footerText(footer);
+  footerSpokenText.textContent = footerSpoken(footer);
+}
+
+const keepAwake = createWakeLock((autoLock) => drawFooter({ autoLock }));
 
 function render() {
   const view = current.tool.view(state);
   renderTool(view);
   drawControls(view.controls);
+  drawFooter({ controlsShown: view.controls.shown });
   keepAwake(view.keepAwake);
 }
 
@@ -154,11 +167,9 @@ async function registerServiceWorker() {
 
 // The Footer shows the version running, so you can see when an update has taken over.
 // It comes from the service worker that served the page, which holds VERSION.
-// On the very first visit no worker serves the page yet, so the Footer stays empty.
-let version;
-function showVersion(value) {
-  version = value;
-  document.getElementById('footer').textContent = footerText({ version });
+// On the very first visit no worker serves the page yet, so the Footer has no version.
+function showVersion(version) {
+  drawFooter({ version });
 }
 function askVersion() {
   const worker = navigator.serviceWorker.controller;

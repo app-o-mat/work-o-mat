@@ -6,7 +6,7 @@ It has one Tool so far, the Timer. The words used below (Tap, Drag, Countdown, P
 
 ## Version
 
-**Version 35.** An installed copy shows the version it's running as `v35` in its Footer, in the bottom-right corner, so you can tell whether it has updated.
+**Version 36.** An installed copy shows the version it's running as `v36` in its Footer, in the bottom-right corner, so you can tell whether it has updated.
 
 ## Install
 
@@ -49,7 +49,12 @@ When the Countdown reaches 0, the 0 pulses slowly. The Controls stay as they wer
 
 ### Sleep, closing and updates
 
-- The screen stays awake while a Countdown runs, and is allowed to sleep at other times. This needs iOS or iPadOS 18.4 or later. On older versions the screen sleeps as usual.
+- The app pauses Auto-Lock while a Countdown runs, so the screen stays on, and leaves it as set at other times. This needs iOS or iPadOS 18.4 or later. On older versions the screen locks as usual.
+- While the Controls are showing, the Footer says what Auto-Lock is doing, before the version (for example `Auto-Lock paused · v36`):
+  - `Auto-Lock as set`: no Countdown is running, so the app leaves Auto-Lock to your Settings.
+  - `Auto-Lock paused`: a Countdown is running and the screen will stay on.
+  - `Can't pause Auto-Lock`: iOS refused, so the screen may lock during this Countdown.
+  - `Can't pause Auto-Lock before iOS 18.4`: this device needs an update for the screen to stay on.
 - A Countdown stays correct while the device sleeps or the app is in the background. If you close the app, it reopens exactly as you left it: running, Paused, or Finished if the time ran out meanwhile.
 - New versions download in the background while you're online and take over the next time you open the app or bring it to the front. Your Countdown and Ink are kept. The version running shows tiny in the Footer, in the bottom-right corner (`dev` when served from `localhost`).
 

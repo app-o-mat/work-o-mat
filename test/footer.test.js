@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { footerText } from '../footer.js';
+import { footerText, footerSpoken } from '../footer.js';
 
 test('the Footer shows the version the service worker reports, as v and the number', () => {
   assert.equal(footerText({ version: 34 }), 'v34');
@@ -12,4 +12,63 @@ test('on a development host the Footer shows dev in place of the version', () =>
 
 test('on the very first visit, before any service worker serves the page, the Footer is empty', () => {
   assert.equal(footerText({ version: undefined }), '');
+});
+
+test('while the Controls are showing and Auto-Lock is Paused, the Footer says so before the version', () => {
+  assert.equal(footerText({ autoLock: 'paused', controlsShown: true, version: 34 }), 'Auto-Lock paused · v34');
+});
+
+test('while the Controls are showing and Auto-Lock Paused is not asked for, the Footer says Auto-Lock is as set', () => {
+  assert.equal(footerText({ autoLock: 'not-asked', controlsShown: true, version: 34 }), 'Auto-Lock as set · v34');
+});
+
+test('while the Controls are showing and iOS refused to pause Auto-Lock, the Footer says it cannot', () => {
+  assert.equal(footerText({ autoLock: 'refused', controlsShown: true, version: 34 }), "Can't pause Auto-Lock · v34");
+});
+
+test('while the Controls are showing on a device before iOS 18.4, the Footer says Auto-Lock cannot be paused there', () => {
+  assert.equal(
+    footerText({ autoLock: 'unavailable', controlsShown: true, version: 34 }),
+    "Can't pause Auto-Lock before iOS 18.4 · v34",
+  );
+});
+
+const SITUATIONS = ['not-asked', 'paused', 'refused', 'unavailable'];
+
+test('with the Controls hidden, the Footer shows only the version, whatever Auto-Lock is doing', () => {
+  for (const autoLock of SITUATIONS) {
+    assert.equal(footerText({ autoLock, controlsShown: false, version: 34 }), 'v34', autoLock);
+  }
+});
+
+test('with the Controls hidden and no version yet, the Footer is empty, whatever Auto-Lock is doing', () => {
+  for (const autoLock of SITUATIONS) {
+    assert.equal(footerText({ autoLock, controlsShown: false, version: undefined }), '', autoLock);
+  }
+});
+
+test('with the Controls showing but no version yet, the Footer shows the status alone, with no dot', () => {
+  assert.equal(footerText({ autoLock: 'paused', controlsShown: true, version: undefined }), 'Auto-Lock paused');
+});
+
+test('on a development host, the status shows before dev', () => {
+  assert.equal(footerText({ autoLock: 'not-asked', controlsShown: true, version: 'dev' }), 'Auto-Lock as set · dev');
+});
+
+test('the Footer never says "wake lock", whatever it shows', () => {
+  for (const autoLock of SITUATIONS) {
+    for (const controlsShown of [true, false]) {
+      for (const version of [34, 'dev', undefined]) {
+        assert.doesNotMatch(footerText({ autoLock, controlsShown, version }), /wake ?lock/i);
+      }
+    }
+  }
+});
+
+test('VoiceOver reads the Auto-Lock status while the Controls are showing, without the version', () => {
+  assert.equal(footerSpoken({ autoLock: 'refused', controlsShown: true }), "Can't pause Auto-Lock");
+});
+
+test('VoiceOver reads nothing from the Footer while the Controls are hidden', () => {
+  assert.equal(footerSpoken({ autoLock: 'paused', controlsShown: false }), '');
 });

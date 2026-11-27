@@ -1,15 +1,31 @@
-// Keeps the screen on while the current Tool's view asks for it. It makes no decisions:
+// Pauses Auto-Lock while the current Tool's view asks for it. It makes no decisions:
 // the shell calls keepAwake(view.keepAwake) on every redraw, including when the app
-// returns to the front (the system drops the lock whenever the app is hidden).
-// Before iOS/iPadOS 18.4 the lock doesn't work in home-screen apps; failures are silent.
+// returns to the front (the system drops the pause whenever the app is hidden).
+// Before iOS/iPadOS 18.4 the app can't ask in home-screen apps; failures are silent here,
+// but each change of situation is reported, so the Footer can show it:
+//   'not-asked'   not asked for, or asked and not yet granted
+//   'paused'      iOS granted it
+//   'refused'     iOS refused it
+//   'unavailable' the app has no way to ask
 
-export function createWakeLock() {
+export function createWakeLock(onChange) {
   let wanted = false;
   let lock = null;
   let requesting = false;
   // After a refusal, don't ask again until something changes: what's wanted, or the app
   // coming back to the front. Otherwise a refusing system would be asked in a tight loop.
   let refused = false;
+  let reported;
+
+  function report() {
+    let situation = 'not-asked';
+    if (!('wakeLock' in navigator)) situation = 'unavailable';
+    else if (lock) situation = 'paused';
+    else if (wanted && refused) situation = 'refused';
+    if (situation === reported) return;
+    reported = situation;
+    onChange(situation);
+  }
 
   // Registered before the shell's own listener, so it runs before the shell redraws.
   document.addEventListener('visibilitychange', () => {
@@ -17,13 +33,16 @@ export function createWakeLock() {
   });
 
   async function sync() {
+    report();
     if (!('wakeLock' in navigator)) return;
     if (wanted && !lock && !requesting && !refused && document.visibilityState === 'visible') {
       requesting = true;
       try {
         const sentinel = await navigator.wakeLock.request('screen');
         sentinel.addEventListener('release', () => {
-          if (lock === sentinel) lock = null; // only forget this lock, never a newer one
+          if (lock !== sentinel) return; // only forget this lock, never a newer one
+          lock = null;
+          report();
         });
         lock = sentinel;
       } catch {
@@ -36,6 +55,7 @@ export function createWakeLock() {
       const releasing = lock;
       lock = null;
       releasing.release().catch(() => {});
+      report();
     }
   }
 

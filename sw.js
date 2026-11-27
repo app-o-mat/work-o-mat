@@ -7,7 +7,7 @@
 // and reloads the page, so the page runs the latest files.
 
 // When you change VERSION, change the number in the README's Version section to match (ADR 0003).
-const VERSION = 35;
+const VERSION = 36;
 
 const FILES = [
   './',
